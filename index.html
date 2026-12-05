@@ -408,6 +408,7 @@ button.x{color:#8a96a3;display:inline-flex;align-items:center;justify-content:ce
 #nbox .nhd{margin-bottom:16px}#nbox .nt{font:700 24px/1.3 var(--serif);letter-spacing:.06em;margin:4px 0 6px}
 #nbox .fld{display:block;margin-bottom:12px;min-width:0;flex:1 1 0}#nbox .fld>span{display:block;margin:0 0 6px 2px;font-size:12.5px;font-weight:600;letter-spacing:.04em;color:var(--mu)}
 #nbox input{display:block;width:100%;min-width:0;height:48px;margin:0;padding:12px 14px;box-sizing:border-box;background:#fdfcf8;border:1px solid var(--bd);border-radius:14px;font-size:16px;-webkit-appearance:none;appearance:none;text-align:left}
+#nbox .rgb{white-space:nowrap;font-size:15px!important;display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:48px;padding:0 14px;background:#fdfcf8;border:1px solid var(--bd);border-radius:14px;font:inherit;font-size:16px;color:var(--ink);cursor:pointer;text-align:left}#nbox .rgb .ph{color:var(--mu)}#nbox .rgb svg{flex:none;color:var(--ac)}.rgc{margin-top:8px;padding:10px 8px 8px;background:#fdfcf8;border:1px solid var(--bd);border-radius:16px}.rgc[hidden]{display:none}.rgh{display:flex;align-items:center;justify-content:space-between;padding:0 4px 6px}.rgh b{font:600 15px var(--serif);letter-spacing:.06em}.rgh button{width:36px;height:36px;border:0;background:transparent;color:var(--ac);font-size:22px;border-radius:50%;cursor:pointer}.rgg{display:grid;grid-template-columns:repeat(7,1fr);row-gap:2px}.rgg i{font:normal 11px Jost,sans-serif;color:var(--mu);text-align:center;padding:4px 0;letter-spacing:.1em}.rgg button{height:40px;border:0;background:transparent;font:15px Jost,sans-serif;color:var(--ink);cursor:pointer;position:relative;padding:0}.rgg button.in{background:rgba(63,111,149,.14);border-radius:0}.rgg button.a{background:var(--ink);color:#fff;border-radius:50%;z-index:1}.rgg button.in.a1{border-radius:50% 0 0 50%}.rgg button.in.a2{border-radius:0 50% 50% 0}.rgg button.t{font-weight:700;color:var(--ac)}.rgn{font-size:12px;color:var(--mu);text-align:center;padding:6px 0 2px}
 #nbox input:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px rgba(63,111,149,.18)}
 #nbox .row{display:flex;gap:10px;align-items:flex-start}
 #nbox .nx{display:block;width:100%;margin-top:8px;padding:10px;border:0;background:none;color:var(--mu);font-size:14px}
@@ -508,7 +509,7 @@ function heroHTML(){const nw=new Date();nw.setHours(0,0,0,0);const D=m=>new Date
 function home(){
   showNew=false;
   if(!user){app.innerHTML=topbar()+heroHTML()+`<div class=card><p>登入後可以建立旅程、分享給旅伴一起編輯。</p><p class=mu>沒有登入也能預覽別人分享給你的連結。</p><button class="p go" data-a=login>用 Google 登入</button></div>`;return}
-  const draw=homeDraw=()=>{app.innerHTML=topbar()+heroHTML()+`${installCard()}<button class="p go" data-a=showNew>出發下一站<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>${showNew?`<div id=nveil data-a=hideNew></div><div id=nbox><div class=cr><div class=nhd><div class=kick>NEW TRIP</div><div class=nt>開始一趟新旅程</div><div class=mu>填好目的地和日期,封面與幣別會自動配合。</div></div>${fld('旅程名稱',`<input id=nn placeholder="例如:東京聖誕之旅" maxlength=40>`)}${fld('目的地',`<input id=nr2 placeholder="例如:日本東京、山形縣" maxlength=40>`)}<div class=row>${fld('出發日',`<input type=date id=nd1>`)}${fld('回程日',`<input type=date id=nd2>`)}</div><button class=p data-a=newTrip style="margin-top:4px">建立旅程</button><button class="p g" data-a=newTrip data-share=1 style="margin-top:8px">建立後邀請旅伴</button></div><button type=button class=nx data-a=hideNew>先不要,回上一頁</button></div></div>`:''}
+  const draw=homeDraw=()=>{app.innerHTML=topbar()+heroHTML()+`${installCard()}<button class="p go" data-a=showNew>出發下一站<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>${showNew?`<div id=nveil data-a=hideNew></div><div id=nbox><div class=cr><div class=nhd><div class=kick>NEW TRIP</div><div class=nt>開始一趟新旅程</div><div class=mu>填好目的地和日期,封面與幣別會自動配合。</div></div>${fld('旅程名稱',`<input id=nn placeholder="例如:東京聖誕之旅" maxlength=40>`)}${fld('目的地',`<input id=nr2 placeholder="例如:日本東京、山形縣" maxlength=40>`)}<div class=fld style="display:block"><span style="display:block;margin:0 0 6px 2px;font-size:12.5px;font-weight:600;letter-spacing:.04em;color:var(--mu)">旅行日期</span><button type=button id=rgbtn class=rgb data-a=rgOpen><span id=rgtx class=ph>選擇出發日 → 回程日</span><svg viewBox="0 0 24 24" width=20 height=20 fill=none stroke=currentColor stroke-width=1.7 stroke-linecap=round stroke-linejoin=round><rect x=3.5 y=5 width=17 height=15.5 rx=2 /><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><input type=hidden id=nd1><input type=hidden id=nd2><div id=rgcal class=rgc hidden></div></div><button class=p data-a=newTrip style="margin-top:4px">建立旅程</button><button class="p g" data-a=newTrip data-share=1 style="margin-top:8px">建立後邀請旅伴</button></div><button type=button class=nx data-a=hideNew>先不要,回上一頁</button></div></div>`:''}
   <h3>我的旅程</h3>${mine.map((m,i)=>`<div class=tcard><a href="#/t/${esc(m.id)}"><div class=tcv>${m.photo?`<div style="width:100%;height:100%;border-radius:inherit;background:url('${esc(m.photo).replace(/'/g,'%27')}') center/cover"></div>`:coverSVG(m.id,i)}</div><div class=tcb><div class=tcn>${esc(m.name||'未命名')}</div><div class=tcm>${tripMeta(m)||'<i>尚未設定日期</i>'}</div></div></a><button class="x tcx" title="從清單移除" data-a=unlist data-id="${esc(m.id)}" aria-label="從清單移除">${IC_X}</button></div>`).join('')||'<div class=empty>還沒有旅程<br>按上面的「出發下一站」開始第一趟</div>'}`};
   draw();
   unsubs.push(onSnapshot(myTripsCol(),s=>{mine=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.ts||0)-(a.ts||0));if(!route.tid)draw()},()=>{}));
@@ -933,6 +934,20 @@ async function wxHydrate(){if(!$('#wxbox')||wxBusy)return;const key=T.id+'|'+ite
       put(`<div class=hs style="margin-top:6px">${out.map(o=>o.h).join('')}</div>${foot}`)}
     if(out.length){if(!out.some(o=>o.bad))wxMem[key]=$('#wxbox')?$('#wxbox').innerHTML.replace(/^<div class=kick>WEATHER<\/div><h3[^>]*>行程城市天氣<\/h3>/,''):''}else put('<div class=mu style="margin-top:8px">行程日期未設定,無法查詢天氣。</div>')
   }finally{wxBusy='';if(T&&$('#wxbox')&&T.id+'|'+itemsOf('itin').length!=key)setTimeout(wxHydrate,0)}}
+
+/* ---------- 日期範圍選擇(一次點開,點兩下) ---------- */
+let RG={a:'',b:'',y:0,m:0};
+const rgYmd=(y,m,d)=>y+'-'+pad2(m+1)+'-'+pad2(d);
+function rgText(){const t=$('#rgtx');if(!t)return;const f=v=>v.replace(/-/g,'/');
+  if(RG.a&&RG.b){const n=Math.round((new Date(RG.b+'T00:00:00')-new Date(RG.a+'T00:00:00'))/864e5)+1;t.className='';t.textContent=`${f(RG.a)} → ${f(RG.b)} · ${n} 天`}
+  else if(RG.a){t.className='';t.textContent=`${f(RG.a)} → 請點回程日`}else{t.className='ph';t.textContent='選擇出發日 → 回程日'}
+  const a=$('#nd1'),b=$('#nd2');if(a)a.value=RG.a;if(b)b.value=RG.b}
+function rgDraw(){const c=$('#rgcal');if(!c)return;const {y,m}=RG,first=new Date(y,m,1).getDay(),dim=new Date(y,m+1,0).getDate(),td=ymd(new Date());
+  let h=`<div class=rgh><button type=button data-a=rgNav data-k=-1 aria-label=上個月>‹</button><b>${y} 年 ${m+1} 月</b><button type=button data-a=rgNav data-k=1 aria-label=下個月>›</button></div><div class=rgg>${'日一二三四五六'.split('').map(x=>`<i>${x}</i>`).join('')}`;
+  for(let i=0;i<first;i++)h+='<span></span>';
+  for(let d=1;d<=dim;d++){const v=rgYmd(y,m,d),isA=v==RG.a||v==RG.b,inr=RG.a&&RG.b&&v>=RG.a&&v<=RG.b&&RG.a!=RG.b;
+    h+=`<button type=button data-a=rgPick data-v=${v} class="${inr?'in':''}${isA?' a':''}${inr&&v==RG.a?' a1':''}${inr&&v==RG.b?' a2':''}${v==td&&!isA?' t':''}">${d}</button>`}
+  c.innerHTML=h+`</div><div class=rgn>${RG.a&&!RG.b?'再點一下選回程日(同一天=一日遊)':'先點出發日,再點回程日'}</div>`}
 function hydrate(){
   wxHydrate();
   document.querySelectorAll('[data-wk]').forEach(async el=>{const r=await wikiGet(el.dataset.wk,!!el.dataset.strict);if(!r||!el.isConnected)return;el.style.backgroundImage=`url("${r.u.replace(/"/g,'%22')}")`;el.classList.add('has');const cv=el.closest('.cover');if(cv){cv.classList.add('photo');const c=cv.querySelector('.ccr');if(c)c.textContent='圖片:維基百科'}});
@@ -1236,7 +1251,11 @@ const A={
   sel(e){e.select&&e.select()},
   async installApp(){if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice}catch(e){}deferredInstall=null;homeDraw&&homeDraw()},
   hideInstall(){try{localStorage.setItem('noInstallHint','1')}catch(e){}homeDraw&&homeDraw()},
-  showNew(){showNew=true;homeDraw&&homeDraw()},
+  showNew(){showNew=true;RG={a:'',b:'',y:0,m:0};homeDraw&&homeDraw()},
+  rgOpen(){const c=$('#rgcal');if(!c)return;if(!c.hidden){c.hidden=true;return}const b=RG.a?new Date(RG.a+'T00:00:00'):new Date();RG.y=b.getFullYear();RG.m=b.getMonth();c.hidden=false;rgDraw()},
+  rgNav(e){RG.m+=+e.dataset.k;if(RG.m<0){RG.m=11;RG.y--}if(RG.m>11){RG.m=0;RG.y++}rgDraw()},
+  rgPick(e){const v=e.dataset.v;if(!RG.a||RG.b||v<RG.a){RG.a=v;RG.b=''}else{RG.b=v;const n=Math.round((new Date(RG.b+'T00:00:00')-new Date(RG.a+'T00:00:00'))/864e5)+1;if(n>60){toast('最多 60 天');RG.b='';rgDraw();rgText();return}}
+    rgText();rgDraw();if(RG.b){setTimeout(()=>{const c=$('#rgcal');if(c)c.hidden=true},250)}},
   hideNew(){showNew=false;homeDraw&&homeDraw()},
   async newTrip(btn){const n=$('#nn').value.trim()||'新旅程',rg=($('#nr2').value||'').trim().slice(0,40),d1=$('#nd1').value,d2=$('#nd2').value;
     let dc=0;if(d1&&d2){dc=Math.round((new Date(d2+'T00:00:00')-new Date(d1+'T00:00:00'))/864e5)+1;if(!(dc>=1)){return toast('回程日不能早於出發日')}if(dc>60)return toast('最多 60 天')}
