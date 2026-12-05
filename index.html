@@ -560,8 +560,80 @@ function renderHeader(){
   if(openShareNext&&user&&isEd){openShareNext=false;A.openShare()}else if(shareMode)renderShare();
 }
 let shareKind='set';
+
+/* ---------- 快速匯入(AI 提示詞 → 貼回 JSON → 預覽 → 匯入) ---------- */
+let impTxt='',impJson='',impPrev=null,impAuto=true,impForce=false;
+const IMP_MAX=400;
+function impPrompt(){
+  const N=dayCount()||0,d1=T.startDate||'',reg=T.region||T.name||'',notes=(impTxt||'').trim()||'(請在這裡貼上你的行程筆記、景點清單或網路文章內容)';
+  return `你是一位專業的旅遊行程規劃助手。請根據下方「我的行程筆記」,整理成可匯入旅遊 App 的行程 JSON。
+
+【旅程資訊】
+目的地:${reg||'(請由筆記判斷)'}
+${d1?'出發日期:'+d1+'\n':''}${N?'目前天數:'+N+' 天(若筆記需要更多天,可以增加)\n':''}
+【輸出規則】
+1. 只輸出一個 JSON,不要任何說明文字,不要 Markdown 程式碼框。
+2. 格式必須完全如下,且只能使用這些欄位:
+{"days":[{"day":1,"items":[{"time":"09:00","title":"淺草寺","location":"淺草寺 東京都台東區淺草2-3-1","tag":"景點","notes":"建議早點到避開人潮"}]}]}
+3. day:從 1 開始的整數,依序排列。
+4. time:24 小時制 HH:MM,不確定可留空字串 ""。同一天的行程依時間先後排序。
+5. title:行程或店名,160 字以內。
+6. location:可直接在 Google 地圖搜尋到的正式名稱(可含地址或城市),160 字以內,不確定可留空字串。
+7. tag:只能是以下其中一個:景點、活動、餐廳、交通、住宿、購物、其他。
+8. notes:營業時間、預約、交通方式、注意事項等,4000 字以內,可留空字串。
+9. 全部行程合計 1~${IMP_MAX} 筆,必須能通過 JSON.parse。
+10. 筆記沒提到的時間或地點不要亂編;若需要補充合理的用餐或交通安排,請在 notes 註明「建議」。
+
+【我的行程筆記】
+${notes}`}
+function impParse(raw){
+  let t=String(raw||'').trim();if(!t)return {err:'還沒有貼上內容'};
+  t=t.replace(/```(?:json)?/gi,'');
+  const a=Math.min(...['{','['].map(c=>{const i=t.indexOf(c);return i<0?1e9:i})),b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));
+  if(a>=1e9||b<a)return {err:'找不到 JSON,請確認貼的是 AI 回覆的完整內容'};
+  let o;try{o=JSON.parse(t.slice(a,b+1))}catch(e){return {err:'JSON 格式有誤('+e.message.slice(0,60)+')。可以請 AI「只重新輸出正確的 JSON」再貼一次'}}
+  const days=Array.isArray(o)?o:(o&&Array.isArray(o.days)?o.days:null);
+  if(!days)return {err:'缺少 days 陣列'};
+  const rows=[],warn=[];
+  days.forEach((d,di)=>{const dn=Math.round(+(d&&d.day)||di+1);if(dn<1||dn>60){warn.push(`第 ${di+1} 組的 day=${d&&d.day} 不在 1~60,已略過`);return}
+    (Array.isArray(d&&d.items)?d.items:[]).forEach(x=>{if(!x||typeof x!='object')return;
+      const title=String(x.title||'').trim().slice(0,160);if(!title){warn.push(`Day ${dn} 有一項沒有名稱,已略過`);return}
+      let time=String(x.time||'').trim();if(/^\d{1,2}:\d{2}$/.test(time)){const[h,m]=time.split(':').map(Number);time=(h<24&&m<60)?String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'):''}else time='';
+      const loc=String(x.location||'').trim().slice(0,160),tag=TAGS.includes(x.tag)?x.tag:'景點';
+      rows.push({day:dn,time,title:title.slice(0,80),sub:title.length>80?title.slice(80,140):'',note:String(x.notes||x.note||'').trim().slice(0,1500),tag,placeName:loc})})});
+  if(!rows.length)return {err:'沒有讀到任何行程項目'};
+  if(rows.length>IMP_MAX)return {err:`行程共 ${rows.length} 筆,超過上限 ${IMP_MAX} 筆`};
+  rows.forEach((r,i)=>r._i=i);
+  rows.sort((a,b)=>a.day-b.day||(a.time&&b.time?(a.time<b.time?-1:a.time>b.time?1:0):0)||a._i-b._i);
+  return {rows,warn}}
+function impPreviewHTML(){
+  const r=impPrev;if(!r)return '';if(r.err)return `<div class=card style="border-color:#b4533c"><div style="color:#b4533c;font-size:14px">${esc(r.err)}</div></div>`;
+  const by={};r.rows.forEach(x=>(by[x.day]=by[x.day]||[]).push(x));
+  return `<div class=kick style="margin-top:6px">PREVIEW</div><h3 style="margin:2px 0 8px">共 ${r.rows.length} 項行程,請確認</h3>`+
+   (r.warn.length?`<div class=mu style="color:#b4533c;margin-bottom:8px">${r.warn.map(esc).join('<br>')}</div>`:'')+
+   Object.keys(by).sort((a,b)=>a-b).map(d=>{const dd=dayDate(+d);return `<div class=card style="padding:12px 14px"><div class=kick>DAY ${d}${dd?' · '+(dd.getMonth()+1)+'/'+dd.getDate():''}</div>`+
+     by[d].map(x=>`<div style="display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--bd)"><b style="min-width:44px;font-family:'Jost',sans-serif;color:var(--ac)">${x.time||'—'}</b><div style="flex:1;min-width:0"><div style="font-size:14px">${esc(x.title)} <span class=bd>${esc(x.tag)}</span></div>${x.placeName?`<div class=mu style="font-size:12px">📍 ${esc(x.placeName)}</div>`:''}${x.note?`<div class=mu style="font-size:12px">${esc(x.note.slice(0,60))}${x.note.length>60?'…':''}</div>`:''}</div></div>`).join('')+`</div>`}).join('')+
+   `<label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px"><input type=checkbox id=impauto ${impAuto?'checked':''} style="width:auto"> 匯入後自動定位到地圖(需要一些時間)</label>
+   <button class="p" data-a=impGo>確認匯入 ${r.rows.length} 項行程</button>`}
+function renderImp(box){
+  const N=dayCount();
+  box.innerHTML=`<div class=sh>快速匯入行程</div>
+  <div class=mu style="line-height:1.7;margin-bottom:10px">不用逐筆輸入:把筆記丟給 AI(ChatGPT、Claude、Gemini 都可以)整理成固定格式,再貼回來就能一次匯入。不需要金鑰,也不會把資料傳給本 App 以外的服務。</div>
+  <div class=card><div class=kick>STEP 1</div><h3 style="margin:2px 0 6px">貼上你的行程筆記</h3>
+  <textarea id=impq rows=6 maxlength=12000 placeholder="例如:&#10;第一天 抵達東京,下午淺草寺,晚餐吃壽喜燒&#10;第二天 早上築地市場,中午澀谷,晚上看夜景…&#10;(也可以直接貼網路文章、或留空讓 AI 依目的地建議)">${esc(impTxt)}</textarea>
+  <div class=mu style="font-size:12px;margin-top:4px">目的地:${esc(T.region||T.name||'未設定')}${N?' · '+N+' 天':''}</div></div>
+  <div class=card><div class=kick>STEP 2</div><h3 style="margin:2px 0 6px">交給 AI 整理</h3>
+  <div class=btns><button class="p g s" data-a=impCopy>複製提示詞</button><button class="p s" data-a=impOpen data-k=chatgpt>開啟 ChatGPT</button><button class="p g s" data-a=impOpen data-k=claude>開啟 Claude</button></div>
+  <div class=mu style="font-size:12px;margin-top:6px">會自動帶入提示詞;若沒有自動帶入,請先按「複製提示詞」再貼到 AI 對話框。</div></div>
+  <div class=card><div class=kick>STEP 3</div><h3 style="margin:2px 0 6px">貼回 AI 的 JSON 回覆</h3>
+  <textarea id=impj rows=6 placeholder='{"days":[{"day":1,"items":[…]}]}'>${esc(impJson)}</textarea>
+  <button class="p g" data-a=impCheck style="margin-top:8px">解析並預覽</button></div>
+  <div id=impprev>${impPreviewHTML()}</div>`}
+const impCopyText=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e2){}a.remove();return ok}};
+function impSync(){const q=$('#impq'),j=$('#impj');if(q)impTxt=q.value;if(j)impJson=j.value;const c=$('#impauto');if(c)impAuto=c.checked}
 async function renderShare(){
   const box=$('#form');if(!box||!T||!shareMode)return;
+  if(shareKind=='imp'){if(!impForce&&box.querySelector('#impq'))return;impForce=false;renderImp(box);return}
   const base=location.origin+location.pathname+'#/t/'+T.id,tn=esc(T.name||'旅行行程');
   const shBtn=(u,label)=>`<button class="p g s" data-a=shareLink data-u="${esc(u)}" data-t="${tn}">${label}</button>`;
   if(shareKind=='mates'){
@@ -924,7 +996,7 @@ function cdText(){if(!T||!T.startDate)return '';const st=new Date(T.startDate+'T
   if(now<end){const k=Math.floor((now-st)/864e5)+1;return `旅行中 · 第 ${k} 天`}return '旅程已結束,辛苦了!'}
 function listItin(){
   const all=sortItin(itemsOf('itin')),ds=dayList(),N=ds.length?Math.max(...ds):0;
-  if(!ds.length)return '<p class=mu style="margin-top:18px">還沒有行程。點右下角「＋」新增。</p>';
+  if(!ds.length)return '<p class=mu style="margin-top:18px">還沒有行程。點右下角「＋」新增。</p>'+(isEd?'<div class=card style="margin-top:10px"><div class=kick>QUICK IMPORT</div><h3 style="margin:4px 0 6px">用 AI 快速匯入</h3><div class=mu>貼上筆記或文章,AI 整理後一次匯入大部分行程。</div><button class="p" data-a=openImport style="margin-top:12px">快速匯入行程</button></div>':'');
   let html='';
   if(isEd&&ds.length>1)html+='<div class=mu style="margin-top:2px">長按 Day 1、Day 2… 方塊可左右拖曳,調整天數順序。</div>';
   if(!T.startDate&&isEd)html+='<div class=mu style="margin-top:4px">按名稱旁的分享圖示,填入出發日,就會顯示每天的日期。</div>';
@@ -988,6 +1060,7 @@ function moreHub(){const ms=T.members||[],bound=ms.filter(m=>linkedUid(m)).lengt
   <button type=button class=mbar data-a=openMates style="margin:12px 0 0"><span class=mav>${ms.slice(0,4).map(m=>`<i>${esc([...m][0]||'?')}</i>`).join('')||'<i>＋</i>'}</span><span class=mtx><b>旅伴 ${ms.length} 人</b><small>${ms.length?`已綁定 ${bound} 人 · `:''}管理、邀請</small></span><span class=mgo>›</span></button></div>
   <div class=card><div class=kick>EXPENSES</div><h3 style="margin:4px 0 8px">分帳與匯率</h3><div class=mu>記錄花費、換算幣別、算出誰該付誰多少。</div><button class="p g" data-a=mateSubGo data-k=exp style="margin-top:12px">打開分帳</button></div>
   <div class=card><div class=kick>READY FOR THE ROAD</div><h3 style="margin:4px 0 8px">離線旅行包</h3><div class=mu>先在有網路時下載,山區沒訊號也能翻行程、票券和照片。離線時改的內容,恢復網路後會自動同步。</div>${o?`<div style="margin:10px 0"><span style="color:#6a8f4e">●</span> 已可離線閱讀<br><span class=mu>最近下載 ${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${o.n} 筆資料 · ${o.imgs} 張圖片</span></div>`:''}<button class=p data-a=offDownload style="margin-top:12px">${o?'更新離線旅行包':'下載離線旅行包'}</button></div>
+  ${isEd?`<div class=card><div class=kick>QUICK IMPORT</div><h3 style="margin:4px 0 8px">快速匯入行程</h3><div class=mu>把筆記或文章交給 AI 整理,貼回來一次匯入大部分行程。</div><button class="p g" data-a=openImport style="margin-top:12px">開始匯入</button></div>`:''}
   ${isEd?`<div class=card><div class=kick>TRIP SETTINGS</div><h3 style="margin:4px 0 8px">旅程設定</h3><div class=mu>地點、封面照片、出發與回程日。</div><button class="p g" data-a=openShare style="margin-top:12px">編輯旅程設定</button></div>`:''}`}
 function matesBar(){const ms=T.members||[],bound=ms.filter(m=>linkedUid(m)).length;
   return `<button type=button class=mbar data-a=openMates><span class=mav>${ms.slice(0,4).map(m=>`<i>${esc([...m][0]||'?')}</i>`).join('')||'<i>＋</i>'}</span><span class=mtx><b>旅伴 ${ms.length} 人</b><small>${ms.length?`已綁定 ${bound} 人 · `:''}點進去管理、邀請</small></span><span class=mgo>›</span></button>`}
@@ -1136,6 +1209,25 @@ const A={
   phSearch(){phSearch()},phPick(e){const x=phList[+e.dataset.i];if(x)phSet(x.u,x.c)},phClear(){phSet('','')},zoom(e){lbOpen(e.dataset.id)},lbClose(){lbClose()},lbPrev(){lbGo(-1)},lbNext(){lbGo(1)},offDownload(){offDownload()},openMates(){shareKind='mates';shareMode=true;$('#sheet').classList.add('open');$('#veil').classList.add('open');renderShare()},
   cvPick(e){const x=cvList[+e.dataset.i];if(x)guard(()=>updateDoc(tripRef(),{cover:x.u,coverCredit:x.c}).then(()=>toast('封面已套用')))},
   cvClear(){guard(()=>updateDoc(tripRef(),{cover:'',coverCredit:''}))},
+  openImport(){if(!isEd)return;shareKind='imp';shareMode=true;impForce=true;impPrev=null;$('#sheet').classList.add('open');$('#veil').classList.add('open');renderShare()},
+  impCopy(){impSync();impCopyText(impPrompt()).then(ok=>toast(ok?'已複製提示詞,貼到 AI 對話框即可':'複製失敗,請改按「開啟 ChatGPT」'))},
+  impOpen(e){impSync();const p=impPrompt(),k=e.dataset.k,base=k=='claude'?'https://claude.ai/new?q=':'https://chatgpt.com/?q=',u=base+encodeURIComponent(p);
+    impCopyText(p).then(ok=>{if(u.length>7500){toast(ok?'提示詞較長,已複製,請在 AI 對話框貼上':'提示詞較長,請先按「複製提示詞」');window.open(k=='claude'?'https://claude.ai/new':'https://chatgpt.com/','_blank','noopener')}else window.open(u,'_blank','noopener')})},
+  impCheck(){impSync();impPrev=impParse(impJson);impForce=true;renderShare();const el=$('#impprev');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},
+  impGo(){impSync();const r=impPrev;if(!r||!r.rows||!isEd)return;guard(async()=>{
+    const rows=r.rows,N0=dayCount(),maxD=Math.max(N0,...rows.map(x=>x.day)),its=itemsOf('itin'),base={},now=Date.now();
+    its.forEach(x=>{base[x.day]=Math.max(base[x.day]||0,x.ord||0)});
+    let i=0;const cnt={};
+    for(let s=0;s<rows.length;s+=400){const b=writeBatch(db);
+      rows.slice(s,s+400).forEach(x=>{cnt[x.day]=(cnt[x.day]||0)+1;const d={type:'itin',ts:now+(i++),day:x.day,time:x.time,title:x.title,sub:x.sub,hours:'',note:x.note,tag:x.tag,photo:'',photoC:''};
+        if(x.placeName){d.placeName=x.placeName;d.url='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x.placeName+(T.region&&!x.placeName.includes(T.region)?' '+T.region:''))}
+        if(T.manual&&T.manual[x.day])d.ord=(base[x.day]||0)+cnt[x.day]*10;
+        b.set(doc(itemsCol()),d)});
+      if(s==0&&maxD>N0)b.update(tripRef(),{dayCount:maxD});
+      await b.commit()}
+    const auto=impAuto;impTxt='';impJson='';impPrev=null;shareMode=false;closeSheet();tab=0;renderNav();needFit=true;
+    toast(`已匯入 ${rows.length} 項行程`+(auto?',正在背景定位…':''));
+    if(auto)setTimeout(()=>A.autoLocate(),2000)})},
   openShare(){shareKind='set';shareMode=true;$('#sheet').classList.add('open');$('#veil').classList.add('open');renderShare()},
   async shareLink(e){const u=e.dataset.u,t=e.dataset.t||'旅行行程';try{if(navigator.share){await navigator.share({title:t,text:t,url:u});return}}catch(x){if(x&&x.name=='AbortError')return}
     try{await navigator.clipboard.writeText(u);toast('已複製連結')}catch(x){const i=e.parentNode.querySelector('input');if(i){i.select();toast('請長按複製')}}},
