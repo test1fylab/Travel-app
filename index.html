@@ -320,13 +320,14 @@ html,body{overscroll-behavior-y:none}*{-webkit-tap-highlight-color:transparent}
 #form input[type=date],#form input[type=time]{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:left;height:48px;line-height:1.2}
 #form input,#form select,#form textarea{max-width:100%;box-sizing:border-box;width:100%}
 #form .uf{min-width:0}
-#form .row>button.p{flex:0 0 auto}
+#form .row>button.p{flex:0 0 auto}#form .row[style*="margin-top:6px"]>button.p{flex:1 1 0;width:auto}
 #form .row>select{width:auto;flex:0 0 112px}#form .row>input:not([type=checkbox]){flex:1 1 0}
 #form .fld{margin-bottom:12px}#form .fld input:not([type=checkbox]),#form .fld select,#form .fld textarea{margin:0}#form .row{align-items:flex-start}#form .row>button.p{margin-top:30px;margin-bottom:12px;min-height:48px}#form .row[style*="margin-top:6px"]>button.p{margin-top:0}
 .sech{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:20px}.sech h3{margin:0}.sech .p{width:auto;flex:none;padding:8px 16px;min-height:0}
 .btns{display:flex;gap:10px;margin-top:8px}.btns button{flex:1;width:auto!important;margin:0}
 .tmp{display:flex;gap:6px}.tmp select{margin:0!important;flex:1 1 0;min-width:0;padding:0 8px!important;height:48px}
-.cvbox{background:#fdfcf8;border:1px solid var(--bd);border-radius:16px;padding:12px;margin:6px 0 12px}.cvrow{display:flex;gap:8px}.cvrow input{flex:1;min-width:0;margin:0!important}.cvrow .p{width:auto;flex:none;padding:0 14px;min-height:0}.cvrow2{display:flex;gap:8px;margin-top:10px}.cvrow2 .p{flex:1;width:auto;text-align:center;display:block}.cvup{cursor:pointer;line-height:44px;padding:0!important}.cvg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.cvp{padding:0;border:0;border-radius:12px;overflow:hidden;aspect-ratio:16/10;background:#dcd8cc}.cvp img{width:100%;height:100%;object-fit:cover;display:block}
+.cvbox{background:#fdfcf8;border:1px solid var(--bd);border-radius:16px;padding:12px;margin:6px 0 12px}.cvrow{display:flex;gap:8px}.cvrow input{flex:1;min-width:0;margin:0!important}.cvrow .p{width:auto;flex:none;padding:0 14px;min-height:0}.cvrow2{display:flex;gap:8px;margin-top:10px}.cvrow2 .p{flex:1;width:auto;text-align:center;display:block}.cvrow2 .p,.cvup{box-sizing:border-box;display:flex!important;align-items:center;justify-content:center;min-height:46px;height:46px;padding:0 14px!important;border:1px solid var(--bd);border-radius:12px;background:transparent;color:var(--tx);font:inherit;font-size:15px;line-height:1;cursor:pointer;text-align:center}.wxc{margin-top:22px}.wxcity{background:var(--card2,#fbfaf6);border:1px solid var(--bd);border-radius:18px;padding:12px 14px;margin-top:10px}.wxh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.wxh b{font:600 16px var(--serif)}.wxh span{font-size:12px;color:var(--mu)}.wxs{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:4px;scrollbar-width:none}.wxs::-webkit-scrollbar{display:none}.wxd{flex:0 0 auto;min-width:64px;text-align:center;padding:8px 6px;border-radius:14px;background:var(--bg);border:1px solid var(--bd)}.wxd i{display:block;font-style:normal;font-size:12px;color:var(--mu);font-family:Jost,sans-serif}.wxd em{display:block;font-style:normal;font-size:22px;margin:2px 0}.wxd u{display:block;text-decoration:none;font-size:12.5px;font-family:Jost,sans-serif;color:var(--ink)}.wxd small{display:block;font-size:11px;color:var(--ac);font-family:Jost,sans-serif;min-height:14px}.wxn{font-size:12px;color:var(--mu);margin-top:6px}
+.cvg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.cvp{padding:0;border:0;border-radius:12px;overflow:hidden;aspect-ratio:16/10;background:#dcd8cc}.cvp img{width:100%;height:100%;object-fit:cover;display:block}
 .cmt{width:auto!important;padding:0 14px!important;right:62px;font-size:13px!important;border-radius:22px!important;position:absolute;top:14px}
 .ctt.en{color:#fff;font:700 68px/1.05 'Caveat',cursive;color:#fff;letter-spacing:0;top:110px;white-space:nowrap;overflow:visible;text-overflow:clip}.ctt.en.m{font-size:56px}.ctt.en.l{font-size:42px}
 .tph{margin:8px 0 4px;border-radius:12px;overflow:hidden;background:#dcd8cc;aspect-ratio:16/9;cursor:zoom-in}.tph img{width:100%;height:100%;object-fit:cover;display:block}.tph.bad img{display:none}
@@ -893,7 +894,44 @@ function wikiGet(q,strict){q=String(q||'').trim().slice(0,60);if(!q)return Promi
 let revQ=Promise.resolve();
 function revGeo(lat,lon){const key='rv1:'+(+lat).toFixed(4)+','+(+lon).toFixed(4);try{const c=localStorage.getItem(key);if(c)return Promise.resolve(c)}catch(e){}
   return revQ=revQ.then(async()=>{await sleep(1100);try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=${encodeURIComponent('zh-Hant,zh-TW,zh,ja,en')}&lat=${lat}&lon=${lon}`).then(x=>x.json());const a=tw(r.display_name||'');try{localStorage.setItem(key,a)}catch(e){}return a}catch(e){return ''}})}
+
+/* ---------- 行程城市天氣(Open-Meteo,免金鑰) ---------- */
+const ymd=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const WXC=c=>c==0?['☀️','晴']:c<=2?['🌤️','多雲時晴']:c==3?['☁️','陰']:c<=48?['🌫️','霧']:c<=57?['🌦️','毛毛雨']:c<=67?['🌧️','雨']:c<=77?['🌨️','雪']:c<=82?['🌦️','陣雨']:c<=86?['🌨️','陣雪']:['⛈️','雷雨'];
+function wxCities(){const its=sortItin(itemsOf('itin')).filter(x=>x.lat!=null&&x.lon!=null),cl=[];
+  its.forEach(x=>{let c=cl.find(k=>Math.abs(k.la0-x.lat)<.2&&Math.abs(k.lo0-x.lon)<.2);if(!c){c={la:+x.lat,lo:+x.lon,la0:+x.lat,lo0:+x.lon,n:0,d1:x.day,d2:x.day,name:''};cl.push(c)}
+    c.n++;c.d1=Math.min(c.d1,x.day);c.d2=Math.max(c.d2,x.day)});
+  return cl.sort((a,b)=>a.d1-b.d1).slice(0,5)}
+let wxQ=Promise.resolve();
+function wxCityName(lat,lon){const key='cn1:'+(+lat).toFixed(1)+','+(+lon).toFixed(1);try{const c=localStorage.getItem(key);if(c)return Promise.resolve(c)}catch(e){}
+  return wxQ=wxQ.then(async()=>{await sleep(1100);try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=10&accept-language=${encodeURIComponent('zh-Hant,zh-TW,zh,ja,en')}&lat=${lat}&lon=${lon}`).then(x=>x.json()),a=r.address||{},n=tw(a.city||a.town||a.county||a.state||a.village||'');if(n)try{localStorage.setItem(key,n)}catch(e){}return n}catch(e){return ''}})}
+async function wxFetch(c,s,e){const t0=new Date();t0.setHours(0,0,0,0);const lim=new Date(t0);lim.setDate(lim.getDate()+15);
+  const hist=e>lim||s<t0;let a=s,b=e,note='';
+  if(hist){a=new Date(s);a.setFullYear(a.getFullYear()-1);b=new Date(e);b.setFullYear(b.getFullYear()-1);const lastOk=new Date(t0);lastOk.setDate(lastOk.getDate()-6);if(b>lastOk){b=lastOk;if(a>b)a=new Date(b)}note='還沒進入預報範圍,顯示去年同期的實際天氣供參考'}
+  const key=`wx1:${c.la.toFixed(2)},${c.lo.toFixed(2)},${ymd(a)},${ymd(b)}`;let cached=null;try{cached=JSON.parse(localStorage.getItem(key)||'null')}catch(er){}
+  if(cached&&Date.now()-cached.t<(hist?30*864e5:3*36e5))return {...cached.v,note};
+  try{const u=hist?`https://archive-api.open-meteo.com/v1/archive?latitude=${c.la}&longitude=${c.lo}&start_date=${ymd(a)}&end_date=${ymd(b)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto`
+      :`https://api.open-meteo.com/v1/forecast?latitude=${c.la}&longitude=${c.lo}&start_date=${ymd(a)}&end_date=${ymd(b)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`;
+    const j=await fetch(u).then(r=>r.json());if(!j.daily)throw 0;const v={days:j.daily.time.map((t,i)=>({t,c:j.daily.weather_code[i],hi:j.daily.temperature_2m_max[i],lo:j.daily.temperature_2m_min[i],p:hist?(j.daily.precipitation_sum[i]>=1?'💧'+Math.round(j.daily.precipitation_sum[i])+'mm':''):(j.daily.precipitation_probability_max[i]!=null?j.daily.precipitation_probability_max[i]+'%':'')})),hist};
+    try{localStorage.setItem(key,JSON.stringify({t:Date.now(),v}))}catch(er){}return {...v,note}}catch(er){return cached?{...cached.v,note,stale:1}:null}}
+let wxMem={},wxBusy='';
+function weatherCard(){if(!T.startDate||tripPhase().p=='after')return '';const m=wxMem[T.id+'|'+itemsOf('itin').length];
+  return `<div class=wxc id=wxbox><div class=kick>WEATHER</div><h3 style="margin:2px 0 0">行程城市天氣</h3>${m||'<div class=mu id=wxmsg style="margin-top:8px">載入天氣中…</div>'}</div>`}
+async function wxHydrate(){if(!$('#wxbox')||wxBusy)return;const key=T.id+'|'+itemsOf('itin').length;if(wxMem[key])return;wxBusy=key;
+  const put=h=>{const b=$('#wxbox');if(b&&T&&T.id+'|'+itemsOf('itin').length==key)b.innerHTML=`<div class=kick>WEATHER</div><h3 style="margin:2px 0 0">行程城市天氣</h3>`+h};
+  try{let cl=wxCities();
+    if(!cl.length&&T.region){try{const r=await geocode(T.region,1);if(r[0]){const ds=dayList();cl=[{la:r[0].lat,lo:r[0].lon,d1:Math.min(...ds,1),d2:Math.max(...ds,dayCount()||1),name:String(T.region).replace(/^日本/,'')}]}}catch(e){}}
+    if(!cl.length){put('<div class=mu style="margin-top:8px">行程加上地點(或在旅程設定填寫地點)後,這裡會顯示各城市的天氣。</div>');return}
+    const out=[];
+    for(const c of cl){const s=dayDate(c.d1),e=dayDate(c.d2);if(!s||!e)continue;
+      const [w,nm]=await Promise.all([wxFetch(c,s,e),c.name?Promise.resolve(c.name):wxCityName(c.la,c.lo)]);
+      out.push(`<div class=wxcity><div class=wxh><b>${esc(nm||T.region||'行程地點')}</b><span>Day ${c.d1}${c.d2>c.d1?'–'+c.d2:''} · ${s.getMonth()+1}/${s.getDate()}${c.d2>c.d1?'–'+(e.getMonth()+1)+'/'+e.getDate():''}</span></div>`+
+       (w?`<div class=wxs>${w.days.map(d=>{const [ic,lb]=WXC(d.c),dt=new Date(d.t+'T00:00:00');return `<div class=wxd title="${lb}"><i>${dt.getMonth()+1}/${dt.getDate()}</i><em>${ic}</em><u>${Math.round(d.hi)}° / ${Math.round(d.lo)}°</u><small>${esc(d.p)}</small></div>`}).join('')}</div>${w.note?`<div class=wxn>${esc(w.note)}</div>`:''}${w.stale?'<div class=wxn>目前離線,顯示上次取得的資料</div>':''}`:`<div class=wxn>暫時取不到天氣資料(可能離線)</div>`)+`</div>`);
+      put(out.join(''))}
+    if(out.length){if(!out.some(h=>h.includes('暫時取不到')))wxMem[key]=out.join('')}else put('<div class=mu style="margin-top:8px">行程日期未設定,無法查詢天氣。</div>')
+  }finally{wxBusy='';if(T&&$('#wxbox')&&T.id+'|'+itemsOf('itin').length!=key)setTimeout(wxHydrate,0)}}
 function hydrate(){
+  wxHydrate();
   document.querySelectorAll('[data-wk]').forEach(async el=>{const r=await wikiGet(el.dataset.wk,!!el.dataset.strict);if(!r||!el.isConnected)return;el.style.backgroundImage=`url("${r.u.replace(/"/g,'%22')}")`;el.classList.add('has');const cv=el.closest('.cover');if(cv){cv.classList.add('photo');const c=cv.querySelector('.ccr');if(c)c.textContent='圖片:維基百科'}});
   document.querySelectorAll('[data-wkx]').forEach(async el=>{const r=await wikiGet(el.dataset.wkx,true);if(r&&r.ex&&el.isConnected&&!el.textContent.trim()){el.textContent=r.ex}});
   document.querySelectorAll('[data-addr]').forEach(async el=>{const [la,lo]=el.dataset.addr.split(',');const a=await revGeo(la,lo);if(a&&el.isConnected&&!el.dataset.set){el.dataset.set=1;el.textContent=a}})}
@@ -965,7 +1003,7 @@ function todayCard(){const ph=tripPhase(),k=ph.k,all=sortItin(itemsOf('itin')),g
   return `<div class="card tcd"><div class=tchead><div class=tcok style="font-size:30px">${ph.p=='during'?'▶':'✦'}<span>${ph.p=='during'?'TODAY':ph.p=='before'?'SOON':'PLAN'}</span></div><div><div class=kick>${ph.p=='during'?'TODAY':'DAY '+k+' PREVIEW'}</div><div class=tctt>${title}</div><div class=mu>${dt?esc(dt):'Day '+k+' 預覽'}</div></div></div>
   <div class=tcbody>${row(ph.p=='during'?'下一站':'第一站',nxtH)}${row(ph.p=='during'?'今晚住宿':'當晚住宿',hotel)}${row('今日餐廳',food.length?food.map(x=>`${x.time?`<b>${esc(x.time)}</b> `:''}${esc(x.title)}`).join('<br>'):'<span class=mu>今天想吃什麼就吃什麼~</span>')}
   <a class=lnk data-a=goDay data-d=${k} href="javascript:void 0">打開完整行程</a></div></div>`}
-function listHome(){const ds=dayList(),all=sortItin(itemsOf('itin')),N=ds.length;let html=coverHTML()+todayCard();
+function listHome(){const ds=dayList(),all=sortItin(itemsOf('itin')),N=ds.length;let html=coverHTML()+todayCard()+weatherCard();
   const fcount=all.filter(x=>x.tag=='餐廳').length;
   html+=`<div class=kick style="margin-top:22px">${N?'QUICK LOOK':'ITINERARY'}</div><h3 style="margin-top:2px">${N?'快速查看 '+N+' 日旅程':'還沒有行程'}</h3>`;
   if(!N)html+=`<div class=card><span class=mu>到「行程」分頁按右下角 ＋ 新增第一個行程。</span><button class=p data-a=goDay data-d=0 style="margin-top:10px">前往行程</button></div>`;
