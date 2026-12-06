@@ -930,7 +930,7 @@ let wxMem={},wxBusy='';
 function weatherCard(){if(!T.startDate||tripPhase().p=='after')return '';const m=wxMem[T.id+'|'+itemsOf('itin').length];
   return `<div class=wxc id=wxbox><div class=kick>WEATHER</div><h3 style="margin:2px 0 0">行程城市天氣</h3>${m||'<div class=mu id=wxmsg style="margin-top:8px">載入天氣中…</div>'}</div>`}
 async function wxHydrate(){if(!$('#wxbox')||wxBusy)return;const key=T.id+'|'+itemsOf('itin').length;if(wxMem[key])return;wxBusy=key;
-  const put=h=>{const b=$('#wxbox');if(b&&T&&T.id+'|'+itemsOf('itin').length==key)b.innerHTML=`<div class=kick>WEATHER</div><h3 style="margin:2px 0 0">行程城市天氣</h3>`+h};
+  let lastH='';const put=h=>{lastH=h;const b=$('#wxbox');if(b&&T&&T.id+'|'+itemsOf('itin').length==key)b.innerHTML=`<div class=kick>WEATHER</div><h3 style="margin:2px 0 0">行程城市天氣</h3>`+h};
   try{let cl=wxCities();
     if(!cl.length&&T.region){try{const r=await geocode(T.region,1);if(r[0]){const ds=dayList();cl=[{la:r[0].lat,lo:r[0].lon,d1:Math.min(...ds,1),d2:Math.max(...ds,dayCount()||1),name:String(T.region).replace(/^日本/,'')}]}}catch(e){}}
     if(!cl.length){put('<div class=mu style="margin-top:8px">行程加上地點(或在旅程設定填寫地點)後,這裡會顯示各城市的天氣。</div>');return}
@@ -943,7 +943,7 @@ async function wxHydrate(){if(!$('#wxbox')||wxBusy)return;const key=T.id+'|'+ite
       else out.push({d:c.d1,bad:1,h:`<div class="wxk off"><div class=kick>DAY ${c.d1}${c.d2>c.d1?'–'+c.d2:''}</div><div class=wc>${cn}</div>暫時取不到天氣資料(可能離線)</div>`});
       out.sort((a,b)=>a.d-b.d);const foot=(out.note?`<div class=wxn>${esc(out.note)}</div>`:'')+(out.stale?'<div class=wxn>目前離線,顯示上次取得的資料</div>':'');
       put(`<div class=hs style="margin-top:6px">${out.map(o=>o.h).join('')}</div>${foot}`)}
-    if(out.length){if(!out.some(o=>o.bad))wxMem[key]=$('#wxbox')?$('#wxbox').innerHTML.replace(/^<div class=kick>WEATHER<\/div><h3[^>]*>行程城市天氣<\/h3>/,''):''}else put('<div class=mu style="margin-top:8px">行程日期未設定,無法查詢天氣。</div>')
+    if(out.length){if(!out.some(o=>o.bad))wxMem[key]=lastH}else put('<div class=mu style="margin-top:8px">行程日期未設定,無法查詢天氣。</div>')
   }finally{wxBusy='';if(T&&$('#wxbox')&&T.id+'|'+itemsOf('itin').length!=key)setTimeout(wxHydrate,0)}}
 
 /* ---------- 日期範圍選擇(一次點開,點兩下) ---------- */
@@ -1032,12 +1032,13 @@ function todayCard(){const ph=tripPhase(),k=ph.k,all=sortItin(itemsOf('itin')),g
   return `<div class="card tcd"><div class=tchead><div class=tcok style="font-size:30px">${ph.p=='during'?'▶':'✦'}<span>${ph.p=='during'?'TODAY':ph.p=='before'?'SOON':'PLAN'}</span></div><div><div class=kick>${ph.p=='during'?'TODAY':'DAY '+k+' PREVIEW'}</div><div class=tctt>${title}</div><div class=mu>${dt?esc(dt):'Day '+k+' 預覽'}</div></div></div>
   <div class=tcbody>${row(ph.p=='during'?'下一站':'第一站',nxtH)}${row(ph.p=='during'?'今晚住宿':'當晚住宿',hotel)}${row('今日餐廳',food.length?food.map(x=>`${x.time?`<b>${esc(x.time)}</b> `:''}${esc(x.title)}`).join('<br>'):'<span class=mu>今天想吃什麼就吃什麼~</span>')}
   <a class=lnk data-a=goDay data-d=${k} href="javascript:void 0">打開完整行程</a></div></div>`}
-function listHome(){const ds=dayList(),all=sortItin(itemsOf('itin')),N=ds.length;let html=coverHTML()+todayCard()+weatherCard();
+function listHome(){const ds=dayList(),all=sortItin(itemsOf('itin')),N=ds.length;let html=coverHTML()+todayCard();
   const fcount=all.filter(x=>x.tag=='餐廳').length;
   html+=`<div class=kick style="margin-top:22px">${N?'QUICK LOOK':'ITINERARY'}</div><h3 style="margin-top:2px">${N?'快速查看 '+N+' 日旅程':'還沒有行程'}</h3>`;
   if(!N)html+=`<div class=card><span class=mu>到「行程」分頁按右下角 ＋ 新增第一個行程。</span><button class=p data-a=goDay data-d=0 style="margin-top:10px">前往行程</button></div>`;
   else html+=`<div class=hs>${ds.map(d=>{const g=all.filter(x=>x.day==d),dt=dayDate(d),f=g.find(x=>x.lat!=null)||g[0],ttl=(T.dayTitles||{})[d]||(f&&f.title)||'尚未安排';
     return `<div class=dcard data-a=goDay data-d=${d}><div class=dci data-wk="${esc(f?tw(f.placeName||f.title):'')}" data-strict=1>${dayScene(d)}</div><div class=dcb><div class=row2><span class=kick>DAY ${d}</span><span class=mu>${dt?md(dt):''}</span></div><div class=dctt>${esc(ttl)}</div>${g.slice(0,3).map(x=>`<div class=dcs>→ ${esc(x.title)}</div>`).join('')||'<div class=dcs>—</div>'}${g.length>3?`<div class=dcs>… 還有 ${g.length-3} 個</div>`:''}</div></div>`}).join('')}</div>`;
+  html+=weatherCard();
   {const fs=all.filter(x=>x.tag=='餐廳');
    html+=`<div class=row2 style="margin-top:20px"><span class=kick>FOOD</span>${fs.length?'<a class=lnk data-tab=6 href="javascript:void 0" style="font-size:13px">全部 →</a>':''}</div><h3 style="margin-top:2px">旅程餐廳</h3>`;
    html+=fs.length?`<div class=hs>${fs.slice(0,12).map(x=>{const dt=dayDate(x.day);return `<div class="dcard fcd" data-a=goDay data-d=${x.day}><div class=dci data-wk="${esc(tw(x.placeName||x.title))}" data-strict=1><span class=fe2>🍜</span></div><div class=dcb><div class=row2><span class=kick>DAY ${x.day}${x.time?' · '+esc(x.time):''}</span><span class=mu>${dt?md(dt):''}</span></div><div class=dctt>${esc(x.title)}</div><div class=dcs>${esc(x.sub||x.hours||x.placeName||'')||'—'}</div></div></div>`}).join('')}</div>`
