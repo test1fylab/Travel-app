@@ -776,7 +776,19 @@ function parseGMaps(u){u=String(u||'').trim();const um=u.match(/https?:\/\/\S+/i
   let name='';const p=d.match(/\/place\/([^\/@?]+)/);if(p&&!/^-?\d+\.\d+,/.test(p[1]))name=p[1].replace(/\+/g,' ').trim();
   if(!name){const q=d.match(/[?&](?:q|query|destination)=([^&]+)/);if(q&&!/^-?\d+\.\d+\s*,/.test(q[1]))name=q[1].replace(/\+/g,' ').trim()}
   return {url:u,lat:m?+m[1]:null,lon:m?+m[2]:null,name,short:/(maps\.app\.goo\.gl|goo\.gl\/maps|g\.co\/kgs|share\.google)/i.test(u)}}
-async function applyGL(v){const g=parseGMaps(v);if(!g){if(String(v).trim())toast('請貼上 Google 地圖的完整連結');return}
+async function resolveShort(u){
+  const tryParse=t=>{t=String(t||'');for(let k=0;k<2;k++){const c=t.match(/[?&]continue=([^&]+)/);if(c&&/consent\.google/.test(t)){try{t=decodeURIComponent(c[1])}catch(e){}}}
+    const g=parseGMaps(t);if(g&&(g.lat!=null||g.name))return g;return null};
+  const fromHtml=h=>{h=String(h||'');const m=h.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||h.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||h.match(/center=(-?\d+\.\d+)(?:%2C|,)(-?\d+\.\d+)/)||h.match(/"(?:latitude)":\s*(-?\d+\.\d+),\s*"(?:longitude)":\s*(-?\d+\.\d+)/);
+    const t=h.match(/<meta property="og:title" content="([^"]+)"/);return m?{lat:+m[1],lon:+m[2],name:t?t[1].replace(/\s*[-·|]\s*Google.*$/,'').trim():''}:null};
+  const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+  const tries=[
+    async()=>{const j=await fetch('https://api.allorigins.win/get?url='+encodeURIComponent(u)).then(r=>r.json());return (j.status&&j.status.url&&tryParse(j.status.url))||tryParse(j.contents)||fromHtml(j.contents)},
+    async()=>{const h=await fetch('https://corsproxy.io/?url='+encodeURIComponent(u)).then(r=>r.text());return fromHtml(h)}];
+  for(const f of tries){try{const r=await withTimeout(f(),9000);if(r&&(r.lat!=null||r.name))return r}catch(e){}}
+  return null}
+async function applyGL(v){let g=parseGMaps(v);if(!g){if(String(v).trim())toast('請貼上 Google 地圖的完整連結');return}
+  if(g.short&&g.lat==null){toast('解析短連結中…');const r=await resolveShort(g.url);if(r){g={...g,lat:r.lat!=null?r.lat:g.lat,lon:r.lon!=null?r.lon:g.lon,name:r.name||g.name}}}
   if(g.lat!=null){selPlace={name:g.name||(selPlace&&selPlace.name)||'',lat:g.lat,lon:g.lon};if(!$('#ti').value.trim()&&g.name)$('#ti').value=g.name;showSel();toast('已用連結定位');return}
   if(g.name){toast('由連結名稱定位中…');try{const r=await geocode(g.name+(T&&T.region?' '+T.region:''));if(r&&r.length){const p=r[0];selPlace={name:g.name,lat:p.lat,lon:p.lon,addr:p.full||''};if(!$('#ti').value.trim())$('#ti').value=g.name;showSel();toast('已依連結名稱定位');return}}catch(e){}}
   toast(g.short?'短連結無法在瀏覽器內解析,請在 Google 地圖開啟後複製網址列的完整連結':'連結中沒有座標,請改貼「地點頁」的完整網址')}
