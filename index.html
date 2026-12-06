@@ -896,11 +896,14 @@ const MASCOT=(col,say)=>`<div class=cms><div class=cmb>${esc(say)}</div><svg vie
 const CICO=[['🗻','自然·絕景'],['⛩️','歷史·文化'],['♨️','溫泉'],['🍜','美食'],['🚗','自駕']];
 /* 維基百科圖片/簡介(免金鑰;失敗就用插畫) */
 const WKP={};
-function wikiGet(q,strict){q=String(q||'').trim().slice(0,60);if(!q)return Promise.resolve(null);const key='wk4:'+(strict?'s:':'')+q;
+function wikiGet(q,strict){q=String(q||'').trim().slice(0,60);if(!q)return Promise.resolve(null);const key='wk5:'+(strict?'s:':'')+q;
   if(WKP[key])return WKP[key];
   try{const c=JSON.parse(localStorage.getItem(key)||'null');if(c&&Date.now()-c.t<(c.u?30:1)*864e5)return WKP[key]=Promise.resolve(c.u?c:null)}catch(e){}
-  return WKP[key]=(async()=>{let u='',ex='',ti='';try{const r=await fetch('https://zh.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(q)+'&gsrlimit=1&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=900&exintro=1&explaintext=1&exchars=110&format=json&origin=*&variant=zh-tw');
-    const j=await r.json(),pg=j.query&&Object.values(j.query.pages||{})[0];if(pg){ti=pg.title||'';u=(pg.thumbnail&&pg.thumbnail.source)||'';ex=pg.extract||''}}catch(e){}
+  return WKP[key]=(async()=>{let u='',ex='',ti='';
+    for(const lg of ['zh','ja','en']){try{const r=await fetch('https://'+lg+'.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(q)+'&gsrlimit=1&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=900&exintro=1&explaintext=1&exchars=110&format=json&origin=*'+(lg=='zh'?'&variant=zh-tw':''));
+      const j=await r.json(),pg=j.query&&Object.values(j.query.pages||{})[0];if(pg){const t=pg.title||'',su=(pg.thumbnail&&pg.thumbnail.source)||'';
+        if(strict&&t){const a=tw(t),qq=tw(q);if(!(a.includes(qq.slice(0,2))||qq.includes(a.slice(0,2))))continue}
+        if(su){u=su;ti=t;ex=pg.extract||'';break}}}catch(e){}}
     if(strict&&ti){const a=tw(ti),qq=tw(q);if(!(a.includes(qq.slice(0,2))||qq.includes(a.slice(0,2)))){u='';ex=''}}
     const o={t:Date.now(),u,ex:tw(ex)};try{localStorage.setItem(key,JSON.stringify(o))}catch(e){}return u?o:null})()}
 let revQ=Promise.resolve();
@@ -961,7 +964,7 @@ function rgDraw(){const c=$('#rgcal');if(!c)return;const {y,m}=RG,first=new Date
   c.innerHTML=h+`</div><div class=rgn>${RG.a&&!RG.b?'再點一下選回程日(同一天=一日遊)':'先點出發日,再點回程日'}</div>`}
 function hydrate(){
   wxHydrate();
-  document.querySelectorAll('[data-wk]').forEach(async el=>{const r=await wikiGet(el.dataset.wk,!!el.dataset.strict);if(!r||!el.isConnected)return;el.style.backgroundImage=`url("${r.u.replace(/"/g,'%22')}")`;el.classList.add('has');const cv=el.closest('.cover');if(cv){cv.classList.add('photo');const c=cv.querySelector('.ccr');if(c)c.textContent='圖片:維基百科'}});
+  document.querySelectorAll('[data-wk]').forEach(async el=>{let r=null;if(el.dataset.wkl){for(const q of el.dataset.wkl.split('|')){if(!q)continue;r=await wikiGet(q,true);if(r)break}if(!r&&el.dataset.wkf)r=await wikiGet(el.dataset.wkf,false)}else r=await wikiGet(el.dataset.wk,!!el.dataset.strict);if(!r||!el.isConnected)return;el.style.backgroundImage=`url("${r.u.replace(/"/g,'%22')}")`;el.classList.add('has');const cv=el.closest('.cover');if(cv){cv.classList.add('photo');const c=cv.querySelector('.ccr');if(c)c.textContent='圖片:維基百科'}});
   document.querySelectorAll('[data-wkx]').forEach(async el=>{const r=await wikiGet(el.dataset.wkx,true);if(r&&r.ex&&el.isConnected&&!el.textContent.trim()){el.textContent=r.ex}});
   document.querySelectorAll('[data-addr]').forEach(async el=>{const [la,lo]=el.dataset.addr.split(',');const a=await revGeo(la,lo);if(a&&el.isConnected&&!el.dataset.set){el.dataset.set=1;el.textContent=a}})}
 const MON=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'],pad2=n=>String(n).padStart(2,'0');
@@ -1037,7 +1040,7 @@ function listHome(){const ds=dayList(),all=sortItin(itemsOf('itin')),N=ds.length
   html+=`<div class=kick style="margin-top:22px">${N?'QUICK LOOK':'ITINERARY'}</div><h3 style="margin-top:2px">${N?'快速查看 '+N+' 日旅程':'還沒有行程'}</h3>`;
   if(!N)html+=`<div class=card><span class=mu>到「行程」分頁按右下角 ＋ 新增第一個行程。</span><button class=p data-a=goDay data-d=0 style="margin-top:10px">前往行程</button></div>`;
   else html+=`<div class=hs>${ds.map(d=>{const g=all.filter(x=>x.day==d),dt=dayDate(d),f=g.find(x=>x.lat!=null)||g[0],ttl=(T.dayTitles||{})[d]||(f&&f.title)||'尚未安排';
-    return `<div class=dcard data-a=goDay data-d=${d}><div class=dci data-wk="${esc(f?tw(f.placeName||f.title):'')}" data-strict=1>${dayScene(d)}</div><div class=dcb><div class=row2><span class=kick>DAY ${d}</span><span class=mu>${dt?md(dt):''}</span></div><div class=dctt>${esc(ttl)}</div>${g.slice(0,3).map(x=>`<div class=dcs>→ ${esc(x.title)}</div>`).join('')||'<div class=dcs>—</div>'}${g.length>3?`<div class=dcs>… 還有 ${g.length-3} 個</div>`:''}</div></div>`}).join('')}</div>`;
+    return `<div class=dcard data-a=goDay data-d=${d}>${(()=>{const ph=(g.find(x=>x.photo)||{}).photo;return ph?`<div class="dci has" style="background-image:url('${esc(ph)}')">`:`<div class=dci data-wk=1 data-wkl="${esc([...new Set(g.filter(x=>x.tag!='餐廳'&&x.tag!='住宿').slice(0,4).flatMap(x=>[x.placeName,x.title]).concat([(T.dayTitles||{})[d]]).map(x=>tw(String(x||'')).replace(/\|/g,' ').trim()).filter(Boolean))].join('|'))}" data-wkf="${esc(tw(String(T.region||T.name||'').replace(/^日本/,'')))}">`})()}${dayScene(d)}</div><div class=dcb><div class=row2><span class=kick>DAY ${d}</span><span class=mu>${dt?md(dt):''}</span></div><div class=dctt>${esc(ttl)}</div>${g.slice(0,3).map(x=>`<div class=dcs>→ ${esc(x.title)}</div>`).join('')||'<div class=dcs>—</div>'}${g.length>3?`<div class=dcs>… 還有 ${g.length-3} 個</div>`:''}</div></div>`}).join('')}</div>`;
   html+=weatherCard();
   {const fs=all.filter(x=>x.tag=='餐廳');
    html+=`<div class=row2 style="margin-top:20px"><span class=kick>FOOD</span>${fs.length?'<a class=lnk data-tab=6 href="javascript:void 0" style="font-size:13px">全部 →</a>':''}</div><h3 style="margin-top:2px">旅程餐廳</h3>`;
