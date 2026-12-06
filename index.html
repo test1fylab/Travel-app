@@ -548,9 +548,7 @@ async function tryJoin(){
 const thumbOf=u=>new Promise(r=>{const im=new Image();im.onload=()=>{const W=520,sc=Math.min(1,W/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);try{r(c.toDataURL('image/jpeg',.6))}catch(e){r('')}};im.onerror=()=>r('');im.src=u});
 async function recordMine(){if(!user||!T)return;const cv=T.cover||'',key=[T.id,T.name,T.region,T.startDate,dayCount(),cv.slice(0,80)+cv.length].join('|');if(tripIdOpen===key)return;tripIdOpen=key;try{let ph='';if(/^https?:/.test(cv))ph=cv;else if(/^data:image/.test(cv))ph=await thumbOf(cv);await setDoc(doc(db,'users',user.uid,'trips',T.id),{name:T.name||'',region:T.region||'',startDate:T.startDate||'',dayCount:dayCount(),ts:Date.now(),photo:ph.length<60000?ph:''})}catch(e){}}
 
-function renderSwitch(){const e=$('#tsw');if(!e||!T)return;const l=[...mine];if(!l.find(m=>m.id==T.id))l.unshift({id:T.id,name:T.name});
-  if(!user||l.length<2){e.innerHTML='';return}
-  e.innerHTML=`<select id=tswsel aria-label=切換旅程>${l.map(m=>`<option value="${esc(m.id)}" ${m.id==T.id?'selected':''}>${esc(m.id==T.id?(T.name||'未命名'):(m.name||'未命名'))}</option>`).join('')}</select>`}
+function renderSwitch(){const e=$('#tsw');if(e)e.innerHTML=''}
 function renderHeader(){
   if(!T)return;recordMine();
   const hr=$('#hr');if(hr)hr.innerHTML=user?`<button data-a=logout>登出</button>`:`<button data-a=login>登入</button>`;
