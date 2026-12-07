@@ -279,7 +279,8 @@ html,body{overscroll-behavior-y:none}*{-webkit-tap-highlight-color:transparent}
 .pka{display:flex;gap:8px;padding:12px 0 6px;align-items:center}.pka input{flex:1;min-width:0;margin:0}.pka button{white-space:nowrap;width:auto!important;flex:none;padding:10px 18px}.pka input{width:auto!important;flex:1 1 90px!important}
 
 .cgo{bottom:44px!important}.lmk{filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}.cover{height:430px}
-.tsg{border-left:3px solid var(--bd);padding-left:8px;margin:6px 0}.xm{color:var(--ac);font-weight:600;font-size:12px}.xl1{margin:1px 0}
+.tsg{border-left:3px solid var(--bd);padding-left:8px;margin:6px 0}.wbt{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border:1px solid var(--ac);border-radius:99px;color:var(--ac)!important;font-size:13px;text-decoration:none!important;background:transparent}
+.xm{color:var(--ac);font-weight:600;font-size:12px}.xl1{margin:1px 0}
 .tsg.w .tsl,.tsg.w .tst{display:none}.tsg:not(.w) .tsd{display:none}.tsg.w .row:first-child{margin-bottom:0}
 
 .fld{display:block;flex:1;min-width:0}.fld>span{display:block;font-size:12px;color:var(--mu);margin-bottom:-4px}
@@ -688,6 +689,8 @@ function renderForm(){
   ${fld('分類',`<select id=tg>${['',...TAGS].map(t=>`<option value="${t}" ${(x&&x.tag==t)||(!x&&t==(tab==6?'餐廳':''))?'selected':''}>${t||'(不分類)'}</option>`).join('')}</select>`)}
   <div class=row>${fld('搜尋地點',`<input id=placeq placeholder="例如:淺草寺" value="${esc(tw(x?.placeName||''))}">`)}<button class="p g" data-a=searchPlace style="flex:0 0 72px;margin-bottom:12px">搜尋</button></div>
   ${fld('Google Maps 連結(搜尋不到時用,選填)',`<input id=gl inputmode=url placeholder="貼上地圖連結" value="${x?esc(x.url||''):''}">`)}<div id=resbox></div><div id=selp class=mu style="margin:-4px 0 12px"></div>
+  ${fld('相關網址(官網、訂位、購票…,選填)',`<input id=web type=url inputmode=url placeholder="https://…" maxlength=500 value="${x&&x.web?esc(x.web):''}">`)}
+  ${fld('按鈕名稱(選填,預設「開啟網頁」)',`<input id=webt maxlength=20 placeholder="例如:官方網站、線上訂位" value="${x&&x.webt?esc(x.webt):''}">`)}
   ${fld('名稱',`<input id=ti placeholder="行程或店名" value="${x?esc(x.title):''}">`)}${fld('副標題(選填)',`<input id=sb placeholder="例如:下地島天然雙池 · 龍宮傳說" maxlength=60 value="${x?esc(x.sub||''):''}">`)}${fld('營業時間/資訊(選填)',`<input id=hrs placeholder="例如:10:00–18:00 · 免費停車場" maxlength=60 value="${x?esc(x.hours||''):''}">`)}${fld('照片(選填)',phBox(x))}${fld('敘述/提醒(選填)',`<textarea id=no rows=3 maxlength=300 placeholder="注意事項或備註">${x?esc(x.note||''):''}</textarea>`)}
   <details ${x&&(tsegsOf(x).length||+x.tc)?'open':''} style="margin:4px 0 10px"><summary>交通:從上一站怎麼過來(選填)</summary>
   <div class=mu style="font-size:12px;margin:6px 0">一段一段加。填出發、抵達時間會自動算分鐘,例如:08:18 → 08:27(9 分)</div>
@@ -857,7 +860,7 @@ function timeline(g){
     <div class=tlc data-a=focus data-id="${x.id}" style="cursor:pointer;border-left:4px solid ${cc}">${isEd?`<div class=tca><button class=x data-a=edit data-id="${x.id}">${IC_ED}</button><button class=x data-a=del data-id="${x.id}">${IC_DEL}</button></div>`:''}
     ${tg}${has?'':'<span class=mu>(未定位)</span>'}<div class=tct style="${isEd?'padding-right:64px':''}">${esc(x.title)}</div>
     ${x.sub?`<div class=tsub>${esc(x.sub)}</div>`:''}${phThumb(x)}${x.placeName&&!x.sub?`<div class=tcs>${esc(tw(x.placeName))}</div>`:''}${x.hours?`<div class=thr>🕒 ${esc(x.hours)}</div>`:''}${x.note?`<div class=tnote>💡 <span>${esc(x.note)}</span></div>`:''}${+x.amt>0?`<div class=tcs style="color:var(--ink);font-weight:600">${esc(x.cat||'')} ${fmt(x.amt)} ${esc(x.cur||T.base)} · ${esc(x.payer||'')} 付</div>`:''}
-    <div class=tcs><a href="${link}" target=_blank rel=noopener>在 Google 地圖開啟</a></div></div></div>`}).join('')+`</div>`;
+    <div class=tcs><a href="${link}" target=_blank rel=noopener>在 Google 地圖開啟</a></div>${webBtn(x)?`<div class=tcs>${webBtn(x)}</div>`:''}</div></div>`}).join('')+`</div>`;
 }
 
 /* ---------- 首頁:主題、封面、今日預覽、每日預覽 ---------- */
@@ -1063,7 +1066,7 @@ function listFood(){const fs=sortItin(itemsOf('itin')).filter(x=>x.tag=='餐廳'
     <div class=row2><span class=kick>DAY ${x.day}${x.time?' · '+esc(x.time):''}</span><span class=mu>${dt?md(dt):''}</span></div><div class=dctt>${esc(x.title)}</div>
     ${x.addr?`<div class=fad>📍 ${esc(tw(x.addr))}</div>`:has?`<div class=fad>📍 <span data-addr="${x.lat},${x.lon}">${esc(nm)}</span></div>`:''}
     ${x.sub?`<div class=tsub>${esc(x.sub)}</div>`:''}${x.hours?`<div class=thr>🕒 ${esc(x.hours)}</div>`:''}${x.note?`<div class=tnote>💡 <span>${esc(x.note)}</span></div>`:''}
-    <div class=fbt>${nav?`<a class=fb1 href="${nav}" target=_blank rel=noopener>導航</a>`:''}<a class=fb2 href="${link}" target=_blank rel=noopener>在 Google 地圖查看 ↗</a>${isEd?`<button class=x data-a=edit data-id="${x.id}">${IC_ED}</button>`:''}</div></div></div>`}).join('')}
+    <div class=fbt>${nav?`<a class=fb1 href="${nav}" target=_blank rel=noopener>導航</a>`:''}<a class=fb2 href="${link}" target=_blank rel=noopener>在 Google 地圖查看 ↗</a>${webBtn(x)}${isEd?`<button class=x data-a=edit data-id="${x.id}">${IC_ED}</button>`:''}</div></div></div>`}).join('')}
 function dayScene(d){const th=[['#cfe0ec','#a9c4d8','#7fa6c3','#2b4a66'],['#f6d3a6','#eaa86b','#b9714a','#7a3f2a'],['#e9dfc2','#d3c08f','#a58a5a','#3a566e']][(d-1)%3];
   return `<svg class=dscene viewBox="0 0 150 84" preserveAspectRatio="xMidYMid slice" aria-hidden=true><defs><clipPath id=dsc${d}><rect width=150 height=84 rx=16 /></clipPath><linearGradient id=dsg${d} x1=0 y1=0 x2=0 y2=1><stop offset=0 stop-color="${th[0]}"/><stop offset=1 stop-color="${th[1]}"/></linearGradient></defs><g clip-path="url(#dsc${d})">
   <rect width=150 height=84 fill="url(#dsg${d})"/><circle class=sun cx=116 cy=22 r=11 fill="#eaf1f6"/>
@@ -1205,6 +1208,9 @@ async function initMap(){
   const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);addVectorBase(map,osm);
   layer=L.layerGroup().addTo(map);drawMap();
 }
+const webUrl=v=>{v=String(v||'').trim();if(!v)return '';if(!/^[a-z][a-z0-9+.-]*:/i.test(v))v='https://'+v;return /^https?:\/\/[^\s]+\.[^\s]+/i.test(v)?v.slice(0,500):''};
+const webHost=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return '網頁'}};
+const webBtn=x=>{const u=webUrl(x.web);return u?`<a class=wbt href="${esc(u)}" target=_blank rel=noopener>🔗 ${esc((x.webt||'').trim()||'開啟網頁')} ↗</a>`:''};
 const itemLink=x=>{if(x.url&&/^https?:\/\//.test(x.url))return x.url;
   const nm=(tw(x.placeName)||segsOf(x.title)[0]||x.title||'').trim(),q=encodeURIComponent(nm+(x.placeName?'':' '+(T.region||'')));
   return x.lat!=null?`https://www.google.com/maps/search/${q}/@${x.lat},${x.lon},17z`:`https://www.google.com/maps/search/?api=1&query=${q}`};
@@ -1350,6 +1356,7 @@ const A={
   pickPlace(e){const p=(window.__res||[])[+e.dataset.i];if(!p)return;selPlace={name:p.name,lat:p.lat,lon:p.lon,addr:p.full||''};$('#resbox').innerHTML='';if(!$('#ti').value.trim())$('#ti').value=selPlace.name;showSel()},
   saveItin(){const ti=$('#ti').value.trim();if(!ti)return toast('請輸入行程名稱');
     const data={day:Math.min(60,Math.max(1,Math.round(+$('#d').value)||1)),time:$('#t').value,title:ti.slice(0,80),note:$('#no').value.trim().slice(0,300),sub:$('#sb').value.trim().slice(0,60),hours:$('#hrs').value.trim().slice(0,60),tag:$('#tg').value,photo:($('#phu')||{value:''}).value,photoC:($('#phc')||{value:''}).value.slice(0,120)};
+    {const wv=$('#web').value.trim(),wu=webUrl(wv);if(wv&&!wu)return toast('網址格式不正確');data.web=wu;data.webt=wu?$('#webt').value.trim().slice(0,20):''}
     {const gv=$('#gl').value.trim(),g=parseGMaps(gv);if(g){data.url=g.url.slice(0,500);if(g.lat!=null&&!selPlace)selPlace={name:g.name,lat:g.lat,lon:g.lon}}else if(!gv)data.url=''}
     {const xa=$('#xa');if(xa){const amt=+xa.value;if(amt>0){const who=[...document.querySelectorAll('.xw:checked')].map(v=>v.value);if(!who.length)return toast('請選擇分攤者');data.amt=amt;data.cur=$('#xu').value;data.payer=$('#xp').value;data.who=who;data.cat=$('#xc').value}else if(editId){data.amt=0;data.cur='';data.payer='';data.who=[];data.cat=''}}}
     {const tsEl=$('#tsegs');if(tsEl){const segs=[...tsEl.querySelectorAll('.tsg')].map(r=>(()=>{const m=r.querySelector('.tsm').value,w=m=='步行';return {m,ln:w?'':r.querySelector('.tsl').value.trim().slice(0,30),to:w?'':r.querySelector('.tst2').value.trim().slice(0,30),dist:w?Math.max(0,Math.min(99999,Math.round(+r.querySelector('.tsd2').value)||0)):0,min:(()=>{const a=tsTime(r.querySelector('.tss').value),b=tsTime(r.querySelector('.tse').value);if(a!=null&&b!=null){let d=b-a;if(d<0)d+=1440;return Math.min(1440,d)}return Math.max(0,Math.min(1440,Math.round(+r.querySelector('.tsn').value)||0))})(),st:r.querySelector('.tss').value||'',et:r.querySelector('.tse').value||''}})()).filter(g=>g.ln||g.to||g.min||g.dist||g.st||g.et),tc=Math.max(0,+$('#tc').value||0);
