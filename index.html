@@ -823,7 +823,7 @@ function editView(){
   <p class=mu style="margin:0 0 12px">新增行程會依時間自動排序;按住左側 ≡ 可手動調整順序。Google 地圖完整連結可帶入地標與位置;短連結會保留,但可能需要自行確認名稱。</p>
   <div class=sync><i></i>變更會即時同步給所有編輯者</div>
   <input id=daytitle placeholder="當天標題,例如:淺草・晴空塔" value="${esc(ttl)}">
-  <div id=erows>${g.map(x=>`<div class=erow data-id="${x.id}"><span class=grip aria-label=拖曳排序>≡</span><div class=em><div class=en>${esc(x.title)}</div><div class=ed2>${esc(x.time||'')}${x.tag?' · '+esc(x.tag):''}</div></div><button class=eb data-a=edit data-id="${x.id}">編輯</button><button class=eb data-a=del data-id="${x.id}">刪除</button></div>`).join('')||'<p class=mu>這天還沒有行程</p>'}</div>
+  <div id=erows>${g.map(x=>`<div class=erow data-id="${x.id}"><span class=grip aria-label=拖曳排序>≡</span><div class=em><div class=en>${esc(x.title)}</div><div class=ed2>${[x.time,x.tag].filter(Boolean).map(esc).join(' · ')}</div></div><button class=eb data-a=edit data-id="${x.id}">編輯</button><button class=eb data-a=del data-id="${x.id}">刪除</button></div>`).join('')||'<p class=mu>這天還沒有行程</p>'}</div>
   <button class=p data-a=openSheet style="margin-top:14px">＋ 新增行程</button>
   <div class=card style="margin-top:14px"><div class=mu>把第 ${d} 天的全部行程移到</div><div class=row><select id=mvd><option value="">選擇天數</option>${dayList().filter(n=>n!=d).map(n=>`<option value=${n}>第 ${n} 天${dayDate(n)?' · '+md(dayDate(n)):''}</option>`).join('')}</select><button class="p g s" data-a=moveDay style="flex:0 0 96px;margin-bottom:8px">移動行程</button></div></div>
   <button class="p g" data-a=resortTime style="margin-top:8px">依時間重新排序</button>
@@ -868,7 +868,7 @@ function timeline(g){
     const route_=has&&pv?`https://www.google.com/maps/dir/?api=1&origin=${pv.lat},${pv.lon}&destination=${x.lat},${x.lon}`:'';
     let cx='';{const sg=tsegsOf(x);if(sg.length||+x.tc>0){const tot=sg.reduce((a,g)=>a+(+g.min||0),0);
       const l3=[tot>0?`共 ${fmtMin(tot)}`:'',+x.tc>0?`${fmt(+x.tc)} ${esc(x.tcu||T.base)}`:''].filter(Boolean).join(' · ');
-      cx=`<div class=tlx>${sg.map(g=>{const md_=TMODES.find(m=>m[0]==g.m)||['','➡️'];const wk=g.m=='步行',ds=+g.dist>0?(g.dist>=1000?(g.dist/1000).toFixed(1)+' 公里':g.dist+' 公尺'):'';return `<div class=xl1>${md_[1]} ${esc(wk?'步行':(g.ln||g.m||'移動'))}${g.st&&g.et?` <span class=xm>${esc(g.st)}–${esc(g.et)}${+g.min>0?' · '+g.min+' 分':''}</span>`:(+g.min>0?` <span class=xm>${g.min} 分</span>`:'')}${wk&&ds?` · ${ds}`:''}${!wk&&g.to?` → ${esc(g.to)}`:''}</div>`}).join('')}${l3||route_?`<div class=xl3>${l3}${route_?` <a class=xl href="${route_}" target=_blank rel=noopener>路線 ↗</a>`:''}</div>`:''}</div>`}}
+      cx=`<div class=tlx>${sg.map(g=>{const md_=TMODES.find(m=>m[0]==g.m)||['','➡️'];const wk=g.m=='步行',ds=+g.dist>0?(g.dist>=1000?(g.dist/1000).toFixed(1)+' 公里':g.dist+' 公尺'):'';return `<div class=xl1>${md_[1]} ${esc(wk?'步行':(g.ln||g.m||'移動'))}${g.st&&g.et?` <span class=xm>${esc(g.st)}–${esc(g.et)}${+g.min>0?' · '+fmtMin(+g.min):''}</span>`:(+g.min>0?` <span class=xm>${fmtMin(+g.min)}</span>`:'')}${wk&&ds?` · ${ds}`:''}${!wk&&g.to?` → ${esc(g.to)}`:''}</div>`}).join('')}${l3||route_?`<div class=xl3>${l3}${route_?` <a class=xl href="${route_}" target=_blank rel=noopener>路線 ↗</a>`:''}</div>`:''}</div>`}}
     if(!cx&&route_)cx=`<div class=tlx><div class=xl3><a class=xl href="${route_}" target=_blank rel=noopener>路線 ↗</a></div></div>`;
     const tg=x.tag&&TAGC[x.tag]?`<span class=tag style="color:${TAGC[x.tag][0]};background:${TAGC[x.tag][1]}">${esc(x.tag)}</span>`:'';
     const link=itemLink(x);
@@ -1231,7 +1231,7 @@ const webBtn=x=>{const u=webUrl(x.web);return u?`<a href="${esc(u)}" target=_bla
 const itemLink=x=>{if(x.url&&/^https?:\/\//.test(x.url))return x.url;
   const nm=(tw(x.placeName)||segsOf(x.title)[0]||x.title||'').trim(),q=encodeURIComponent(nm+(x.placeName?'':' '+(T.region||'')));
   return x.lat!=null?`https://www.google.com/maps/search/${q}/@${x.lat},${x.lon},17z`:`https://www.google.com/maps/search/?api=1&query=${q}`};
-const popupHTML=x=>`<div style="font:14px/1.5 var(--sans);min-width:150px"><div style="font-weight:600">${esc(x.title)}</div><div style="color:var(--mu);font-size:12px">${esc(x.time||'')}${x.placeName?' · '+esc(tw(x.placeName)):''}</div><a class=pbtn href="${esc(itemLink(x))}" target=_blank rel=noopener>在 Google 地圖開啟</a></div>`;
+const popupHTML=x=>`<div style="font:14px/1.5 var(--sans);min-width:150px"><div style="font-weight:600">${esc(x.title)}</div><div style="color:var(--mu);font-size:12px">${[x.time,x.placeName?tw(x.placeName):''].filter(Boolean).map(esc).join(' · ')}</div><a class=pbtn href="${esc(itemLink(x))}" target=_blank rel=noopener>在 Google 地圖開啟</a></div>`;
 function hilite(id){selId=id;document.querySelectorAll('.tli.sel').forEach(e=>e.classList.remove('sel'));const el=$('#i_'+id);if(el)el.classList.add('sel')}
 const pinHTML=(n,c)=>`<div class=pw><div class=pn style="background:${c}"><span>${n}</span></div></div>`;
 function clearMap(){
