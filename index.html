@@ -280,6 +280,7 @@ html,body{overscroll-behavior-y:none}*{-webkit-tap-highlight-color:transparent}
 
 .cgo{bottom:44px!important}.lmk{filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}.cover{height:430px}
 .tsg{border-left:3px solid var(--bd);padding-left:8px;margin:6px 0}.cpg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cpd{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:1px solid var(--bd);border-radius:14px;background:#fdfcf8;color:var(--ink);font:inherit;cursor:pointer}.cpd b{font:600 15px Jost,sans-serif}.cpd span{font-size:12px;color:var(--mu)}.cpd i{position:absolute;top:4px;right:6px;font:normal 10px sans-serif;color:var(--ac)}.cpd.on{background:var(--ink);color:#fff;border-color:var(--ink)}.cpd.on span,.cpd.on i{color:#cfe0ec}
+.tact{display:flex;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--bd)}.tab{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 10px;border:1px solid var(--bd);border-radius:12px;background:transparent;color:var(--ink)!important;font-size:13.5px;text-decoration:none!important}.tab svg{width:16px;height:16px;flex:none;color:var(--ac)}.tab span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tab:active{background:rgba(63,111,149,.1)}
 .wbt{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border:1px solid var(--ac);border-radius:99px;color:var(--ac)!important;font-size:13px;text-decoration:none!important;background:transparent}
 .xm{color:var(--ac);font-weight:600;font-size:12px}.xl1{margin:1px 0}
 .tsg.w .tsl,.tsg.w .tst{display:none}.tsg:not(.w) .tsd{display:none}.tsg.w .row:first-child{margin-bottom:0}
@@ -1225,7 +1226,8 @@ async function initMap(){
 }
 const webUrl=v=>{v=String(v||'').trim();if(!v)return '';if(!/^[a-z][a-z0-9+.-]*:/i.test(v))v='https://'+v;return /^https?:\/\/[^\s]+\.[^\s]+/i.test(v)?v.slice(0,500):''};
 const webHost=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return '網頁'}};
-const webBtn=x=>{const u=webUrl(x.web);return u?`<a class=wbt href="${esc(u)}" target=_blank rel=noopener>🔗 ${esc((x.webt||'').trim()||'開啟網頁')} ↗</a>`:''};
+const IC_PIN='<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx=12 cy=10 r=2.3 /></svg>',IC_LNK='<svg viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=1.8 stroke-linecap=round stroke-linejoin=round><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+const webBtn=x=>{const u=webUrl(x.web);return u?`<a href="${esc(u)}" target=_blank rel=noopener>${esc((x.webt||'').trim()||'開啟網頁')}</a>`:''};
 const itemLink=x=>{if(x.url&&/^https?:\/\//.test(x.url))return x.url;
   const nm=(tw(x.placeName)||segsOf(x.title)[0]||x.title||'').trim(),q=encodeURIComponent(nm+(x.placeName?'':' '+(T.region||'')));
   return x.lat!=null?`https://www.google.com/maps/search/${q}/@${x.lat},${x.lon},17z`:`https://www.google.com/maps/search/?api=1&query=${q}`};
