@@ -1250,10 +1250,23 @@ async function geocode(q,limit=5){
     const {places}=await Place.searchByText({textQuery:q,fields:['displayName','formattedAddress','location'],maxResultCount:Math.max(1,Math.min(limit,20)),language:'zh-TW'});
     return (places||[]).map(p=>({name:tw(p.displayName||''),full:tw([p.displayName,p.formattedAddress].filter(Boolean).join(' · ')),lat:p.location.lat(),lon:p.location.lng()}));
   }catch(e){gFail=true;toast('Google 搜尋無法使用,已改用 OpenStreetMap 搜尋')}}
-  const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit='+limit+'&accept-language='+encodeURIComponent('zh-Hant,zh-TW,zh-HK,zh,ja,en')+'&q='+encodeURIComponent(q));
-  if(!r.ok)throw new Error('geo');
-  return (await r.json()).map(p=>({name:tw(segsOf(p.display_name)[0]||p.display_name),full:tw(p.display_name),lat:+p.lat,lon:+p.lon}));
+  const vs=geoVariants(q);let last=[];
+  for(let i=0;i<vs.length;i++){if(i)await sleep(1100);
+    const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit='+limit+'&accept-language='+encodeURIComponent('zh-Hant,zh-TW,zh-HK,zh,ja,en')+'&q='+encodeURIComponent(vs[i]));
+    if(!r.ok){if(i)break;throw new Error('geo')}
+    last=(await r.json()).map(p=>({name:tw(segsOf(p.display_name)[0]||p.display_name),full:tw(p.display_name),lat:+p.lat,lon:+p.lon}));
+    if(last.length)return last}
+  return last;
 }
+/* OSM 的名稱多為日文/當地名稱,中文俗稱常搜不到(例:成田機場 → 成田国際空港),所以自動換寫法重試 */
+function geoVariants(q){q=String(q||'').trim();const jp=t=>t.replace(/機場/g,'空港').replace(/國/g,'国').replace(/車站/g,'駅').replace(/火車站/g,'駅').replace(/橫/g,'横').replace(/濱/g,'浜').replace(/關/g,'関').replace(/廣/g,'広').replace(/澤/g,'沢').replace(/寶/g,'宝').replace(/淺/g,'浅').replace(/兒/g,'児').replace(/總/g,'総').replace(/溫泉/g,'温泉').replace(/\s+/g,' ');
+  const out=[q],add=t=>{t=t.trim();if(t&&!out.includes(t))out.push(t)};
+  if(/機場$/.test(q)&&!/國際/.test(q))add(q.replace(/機場$/,'國際機場'));
+  add(q.replace(/機場$/,'空港'));const j=jp(q);add(j);
+  if(/空港$/.test(j)&&!/国際/.test(j))add(j.replace(/空港$/,'国際空港'));
+  add(j.replace(/\s*(駅|站|空港|神社|寺|城|公園|温泉)$/,'')+' '+(j.match(/(駅|站|空港|神社|寺|城|公園|温泉)$/)||[''])[0]);
+  const nz=j.replace(/(国際空港|空港|駅|站|神社|寺院|寺|城|公園)$/,'');if(nz.length>=2&&nz!=j)add(nz);
+  return out.slice(0,5)}
 
 /* ---------- 寫入 ---------- */
 const addItem=(type,data)=>addDoc(itemsCol(),{type,ts:Date.now(),...data});
@@ -1331,7 +1344,7 @@ const A={
   edit(e){editId=e.dataset.id;selPlace=null;openSheet()},
   cancelEdit(){editId=null;selPlace=null;closeSheet();renderForm()},
   async searchPlace(){const q=$('#placeq').value.trim();if(!q)return;const box=$('#resbox');box.innerHTML='<div class=mu>搜尋中…</div>';
-    try{const r=await geocode(q+(T.region?' '+T.region:''));if(!r.length){box.innerHTML='<div class=mu>找不到 → 請到 Google 地圖找到該地點,複製連結貼到下方「Google 地圖連結」欄,即可定位</div>';return}
+    try{let r=await geocode(q);if(!r.length&&T.region&&!q.includes(String(T.region).replace(/^日本/,'')))r=await geocode(q+' '+String(T.region).replace(/^日本/,''));if(!r.length){box.innerHTML='<div class=mu>找不到 → 請到 Google 地圖找到該地點,複製連結貼到下方「Google 地圖連結」欄,即可定位</div>';return}
       window.__res=r;box.innerHTML='<div class=res>'+r.map((p,i)=>`<div data-a=pickPlace data-i=${i}>${esc(p.full)}</div>`).join('')+'</div>'}
     catch(e){box.innerHTML='<div class=mu>搜尋失敗 → 可改貼下方「Google 地圖連結」來定位</div>'}},
   pickPlace(e){const p=(window.__res||[])[+e.dataset.i];if(!p)return;selPlace={name:p.name,lat:p.lat,lon:p.lon,addr:p.full||''};$('#resbox').innerHTML='';if(!$('#ti').value.trim())$('#ti').value=selPlace.name;showSel()},
