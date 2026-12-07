@@ -279,7 +279,8 @@ html,body{overscroll-behavior-y:none}*{-webkit-tap-highlight-color:transparent}
 .pka{display:flex;gap:8px;padding:12px 0 6px;align-items:center}.pka input{flex:1;min-width:0;margin:0}.pka button{white-space:nowrap;width:auto!important;flex:none;padding:10px 18px}.pka input{width:auto!important;flex:1 1 90px!important}
 
 .cgo{bottom:44px!important}.lmk{filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}.cover{height:430px}
-.tsg{border-left:3px solid var(--bd);padding-left:8px;margin:6px 0}.wbt{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border:1px solid var(--ac);border-radius:99px;color:var(--ac)!important;font-size:13px;text-decoration:none!important;background:transparent}
+.tsg{border-left:3px solid var(--bd);padding-left:8px;margin:6px 0}.cpg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cpd{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border:1px solid var(--bd);border-radius:14px;background:#fdfcf8;color:var(--ink);font:inherit;cursor:pointer}.cpd b{font:600 15px Jost,sans-serif}.cpd span{font-size:12px;color:var(--mu)}.cpd i{position:absolute;top:4px;right:6px;font:normal 10px sans-serif;color:var(--ac)}.cpd.on{background:var(--ink);color:#fff;border-color:var(--ink)}.cpd.on span,.cpd.on i{color:#cfe0ec}
+.wbt{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border:1px solid var(--ac);border-radius:99px;color:var(--ac)!important;font-size:13px;text-decoration:none!important;background:transparent}
 .xm{color:var(--ac);font-weight:600;font-size:12px}.xl1{margin:1px 0}
 .tsg.w .tsl,.tsg.w .tst{display:none}.tsg:not(.w) .tsd{display:none}.tsg.w .row:first-child{margin-bottom:0}
 
@@ -640,8 +641,21 @@ function renderImp(box){
   <div id=impprev>${impPreviewHTML()}</div>`}
 const impCopyText=async t=>{try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e2){}a.remove();return ok}};
 function impSync(){const q=$('#impq'),j=$('#impj');if(q)impTxt=q.value;if(j)impJson=j.value;const c=$('#impauto');if(c)impAuto=c.checked}
+
+/* ---------- 住宿複製到其他天 ---------- */
+let cpId='',cpSel=new Set();
+function renderCp(box){const x=itemsOf('itin').find(i=>i.id==cpId);if(!x){box.innerHTML='<div class=sh>複製到其他天</div><div class=mu>找不到這個項目</div>';return}
+  const N=dayCount(),days=[];for(let d=1;d<=N;d++)if(d!=x.day)days.push(d);
+  const has=d=>itemsOf('itin').some(i=>i.day==d&&i.tag=='住宿'&&i.title==x.title);
+  box.innerHTML=`<div class=sh>複製到其他天</div><div class=card style="padding:12px 14px"><div class=kick>DAY ${x.day} · 住宿</div><div style="font-size:16px;font-weight:600;margin-top:2px">${esc(x.title)}</div>${x.placeName?`<div class=mu style="font-size:12px">${esc(x.placeName)}</div>`:''}</div>
+  <div class=mu style="margin:10px 0 6px">選擇要加上同一個住宿的日期(連住幾晚就勾幾天)</div>
+  <div class=cpg>${days.map(d=>{const dt=dayDate(d),dup=has(d);return `<button type=button class="cpd ${cpSel.has(d)?'on':''}" data-a=cpTog data-d=${d}><b>Day ${d}</b><span>${dt?md(dt):''}</span>${dup?'<i>已有</i>':''}</button>`}).join('')}</div>
+  <div class=btns style="margin-top:10px"><button class="p g s" data-a=cpAll>${cpSel.size==days.length&&days.length?'全部取消':'全選'}</button>${days.some(d=>d>x.day)?'<button class="p g s" data-a=cpAfter>之後每天</button>':''}</div>
+  <div class=mu style="font-size:12px;margin:10px 0">會複製名稱、地點、連結與備註;不會複製時間與費用,避免重複記帳。</div>
+  <div class=row style="margin-top:6px"><button class="p g" data-a=closeSheet>取消</button><button class=p data-a=cpGo ${cpSel.size?'':'disabled'}>複製到 ${cpSel.size} 天</button></div>`}
 async function renderShare(){
   const box=$('#form');if(!box||!T||!shareMode)return;
+  if(shareKind=='cp'){renderCp(box);return}
   if(shareKind=='imp'){if(!impForce&&box.querySelector('#impq'))return;impForce=false;renderImp(box);return}
   const base=location.origin+location.pathname+'#/t/'+T.id,tn=esc(T.name||'旅行行程');
   const shBtn=(u,label)=>`<button class="p g s" data-a=shareLink data-u="${esc(u)}" data-t="${tn}">${label}</button>`;
@@ -660,6 +674,7 @@ async function renderShare(){
   if(T.ownerUid===user.uid)html+=`<button class="p r s" data-a=delTrip style="margin-top:14px">刪除整個旅程</button>`;
   box.innerHTML=html;
 }
+const IC_CP='<svg class=ix viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg>';
 const IC_ED='<svg class=ix viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',IC_DEL='<svg class=ix viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',IC_X='<svg class=ix viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const ICON=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICONS=[
@@ -857,8 +872,8 @@ function timeline(g){
     const tg=x.tag&&TAGC[x.tag]?`<span class=tag style="color:${TAGC[x.tag][0]};background:${TAGC[x.tag][1]}">${esc(x.tag)}</span>`:'';
     const link=itemLink(x);
     return `<div class="tli ${selId==x.id?'sel':''} ${x.done?'done':''} ${cx?'hx':''}" id="i_${x.id}" data-day="${x.day}" data-time="${esc(x.time||'')}" style="--c:${cc};--cp:${cp};--cn:${cn}">${cx}<div class=tlt>${esc(x.time||'')}</div><div class=tld data-a=toggleDone data-id="${x.id}" title="標記完成"></div>
-    <div class=tlc data-a=focus data-id="${x.id}" style="cursor:pointer;border-left:4px solid ${cc}">${isEd?`<div class=tca><button class=x data-a=edit data-id="${x.id}">${IC_ED}</button><button class=x data-a=del data-id="${x.id}">${IC_DEL}</button></div>`:''}
-    ${tg}${has?'':'<span class=mu>(未定位)</span>'}<div class=tct style="${isEd?'padding-right:64px':''}">${esc(x.title)}</div>
+    <div class=tlc data-a=focus data-id="${x.id}" style="cursor:pointer;border-left:4px solid ${cc}">${isEd?`<div class=tca>${x.tag=='住宿'?`<button class=x data-a=cpOpen data-id="${x.id}" aria-label="複製到其他天">${IC_CP}</button>`:''}<button class=x data-a=edit data-id="${x.id}">${IC_ED}</button><button class=x data-a=del data-id="${x.id}">${IC_DEL}</button></div>`:''}
+    ${tg}${has?'':'<span class=mu>(未定位)</span>'}<div class=tct style="${isEd?'padding-right:'+(x.tag=='住宿'?104:64)+'px':''}">${esc(x.title)}</div>
     ${x.sub?`<div class=tsub>${esc(x.sub)}</div>`:''}${phThumb(x)}${x.placeName&&!x.sub?`<div class=tcs>${esc(tw(x.placeName))}</div>`:''}${x.hours?`<div class=thr>🕒 ${esc(x.hours)}</div>`:''}${x.note?`<div class=tnote>💡 <span>${esc(x.note)}</span></div>`:''}${+x.amt>0?`<div class=tcs style="color:var(--ink);font-weight:600">${esc(x.cat||'')} ${fmt(x.amt)} ${esc(x.cur||T.base)} · ${esc(x.payer||'')} 付</div>`:''}
     <div class=tcs><a href="${link}" target=_blank rel=noopener>在 Google 地圖開啟</a></div>${webBtn(x)?`<div class=tcs>${webBtn(x)}</div>`:''}</div></div>`}).join('')+`</div>`;
 }
@@ -1314,6 +1329,15 @@ const A={
   phSearch(){phSearch()},phPick(e){const x=phList[+e.dataset.i];if(x)phSet(x.u,x.c)},phClear(){phSet('','')},zoom(e){lbOpen(e.dataset.id)},lbClose(){lbClose()},lbPrev(){lbGo(-1)},lbNext(){lbGo(1)},offDownload(){offDownload()},openMates(){shareKind='mates';shareMode=true;$('#sheet').classList.add('open');$('#veil').classList.add('open');renderShare()},
   cvPick(e){const x=cvList[+e.dataset.i];if(x)guard(()=>updateDoc(tripRef(),{cover:x.u,coverCredit:x.c}).then(()=>toast('封面已套用')))},
   cvClear(){guard(()=>updateDoc(tripRef(),{cover:'',coverCredit:''}))},
+  cpOpen(e){if(!isEd)return;cpId=e.dataset.id;cpSel=new Set();shareKind='cp';shareMode=true;$('#sheet').classList.add('open');$('#veil').classList.add('open');renderShare()},
+  cpTog(e){const d=+e.dataset.d;cpSel.has(d)?cpSel.delete(d):cpSel.add(d);renderShare()},
+  cpAll(){const x=itemsOf('itin').find(i=>i.id==cpId);if(!x)return;const all=[];for(let d=1;d<=dayCount();d++)if(d!=x.day)all.push(d);cpSel=cpSel.size==all.length?new Set():new Set(all);renderShare()},
+  cpAfter(){const x=itemsOf('itin').find(i=>i.id==cpId);if(!x)return;cpSel=new Set();for(let d=x.day+1;d<=dayCount();d++)cpSel.add(d);renderShare()},
+  cpGo(){const x=itemsOf('itin').find(i=>i.id==cpId);if(!x||!cpSel.size||!isEd)return;const ds=[...cpSel].sort((a,b)=>a-b);
+    guard(async()=>{const b=writeBatch(db),now=Date.now();ds.forEach((d,i)=>{const o={type:'itin',ts:now+i,day:d,time:'',title:x.title,sub:x.sub||'',hours:x.hours||'',note:x.note||'',tag:'住宿',photo:x.photo||'',photoC:x.photoC||''};
+        ['placeName','lat','lon','addr','url','web','webt'].forEach(k=>{if(x[k]!=null&&x[k]!=='')o[k]=x[k]});
+        if(T.manual&&T.manual[d])o.ord=ordFor(d,'');
+        b.set(doc(itemsCol()),o)});await b.commit();cpSel=new Set();shareMode=false;closeSheet();toast(`已複製到 ${ds.length} 天`)})},
   openImport(){if(!isEd)return;shareKind='imp';shareMode=true;impForce=true;impPrev=null;$('#sheet').classList.add('open');$('#veil').classList.add('open');renderShare()},
   impCopy(){impSync();impCopyText(impPrompt()).then(ok=>toast(ok?'已複製提示詞,貼到 AI 對話框即可':'複製失敗,請改按「開啟 ChatGPT」'))},
   impOpen(e){impSync();const p=impPrompt(),k=e.dataset.k,base=k=='claude'?'https://claude.ai/new?q=':'https://chatgpt.com/?q=',u=base+encodeURIComponent(p);
