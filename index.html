@@ -388,7 +388,7 @@ input,select,textarea{font-size:16px;letter-spacing:.02em}
 .kpills{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-20px;padding-right:20px}.kpills::-webkit-scrollbar{display:none}.kp{white-space:nowrap;flex:none;padding:8px 12px!important}
 .tothd{display:flex;justify-content:space-between;align-items:center;gap:10px}.tgc{flex:none;border:1px solid var(--bd);background:#fdfcf8;color:var(--ink);border-radius:99px;padding:6px 14px;font:600 13px var(--sans);letter-spacing:.04em;min-height:0;width:auto}.tgc.on{background:var(--ink);color:#f1efe9;border-color:var(--ink)}
 .dttl{display:flex;align-items:flex-start;gap:12px}.dttl .dt{flex:1;min-width:0}.dttl .p{flex:none;width:auto!important;white-space:nowrap;padding:8px 14px;min-height:0}
-.dhead .dscene{max-width:112px}
+.dph{display:none;flex:0 0 auto;width:112px;height:84px;border-radius:16px;background-size:cover;background-position:center;box-shadow:0 4px 14px rgba(31,47,64,.16)}.dph.has{display:block}
 .pill{width:76px!important;height:62px!important;border-radius:16px!important;margin-right:8px;gap:3px;line-height:1.2}
 .pill b{font:700 15px/1.1 var(--sans)!important;letter-spacing:.03em}
 .pill span{font:400 11px/1.2 var(--sans)!important;letter-spacing:.02em}
@@ -1147,7 +1147,7 @@ function listItin(){
     if(dayF){
       const url=navUrl(d),title=(T.dayTitles||{})[d];
       html+=`<div class=dhead><div><div class=dnum>${d}<span>/ ${N}</span></div><div class=mu style="margin-top:4px">${dt?md(dt)+' · '+WD[dt.getDay()]:''}</div>${(()=>{const mn=g.reduce((a,x)=>a+tsegMin(x),0),co=g.reduce((a,x)=>a+(+x.tc>0?+x.tc*rate(x.tcu||T.base):0),0);return mn||co?`<div class=mu style="font-size:12px;margin-top:6px">交通合計 ${mn?'約 '+fmtMin(mn):''}${mn&&co?' · ':''}${co?'約 '+fmt(co)+' '+esc(T.base):''}</div>`:''})()}${g.length?`<div class=prog><i style="width:${Math.round(g.filter(x=>x.done).length/g.length*100)}%"></i></div><div class=mu style="font-size:12px;margin-top:2px">已完成 ${g.filter(x=>x.done).length} / ${g.length}</div>`:''}</div>
-      ${dayScene(d)}</div>
+      ${(()=>{const ph=(g.find(x=>x.photo)||{}).photo;return ph?`<div class="dph has" style="background-image:url('${esc(ph)}')"></div>`:`<div class=dph data-wk=1 data-wkl="${esc([...new Set(g.filter(x=>x.tag!='餐廳'&&x.tag!='住宿').slice(0,4).flatMap(x=>[x.placeName,x.title]).concat([(T.dayTitles||{})[d]]).map(x=>tw(String(x||'')).replace(/\|/g,' ').trim()).filter(Boolean))].join('|'))}"></div>`})()}</div>
       <div class=dttl><div class=dt>${title?esc(title):'<span class=mu>(尚未命名)</span>'}</div>${isEd?'<button class="p g s" data-a=enterEdit>編輯行程</button>':''}</div>
       ${url?`<a class=navbtn href="${url}" target=_blank rel=noopener>開啟當天 Google 導航路線</a>`:'<div class="navbtn off">當天至少要有兩個已定位的地點,才能開啟導航</div>'}`;
     }else html+=`<h3 style="border-left-color:${COLORS[(d-1)%7]}">Day ${d} <span class=mu>${dt?md(dt):''}</span></h3>`;
