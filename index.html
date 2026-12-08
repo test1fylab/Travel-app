@@ -573,7 +573,46 @@ function renderHeader(){
 let shareKind='set';
 
 /* ---------- 快速匯入(AI 提示詞 → 貼回 JSON → 預覽 → 匯入) ---------- */
-let impTxt='',impJson='',impPrev=null,impAuto=true,impForce=false;
+
+/* ---------- 匯出 Excel(.xlsx,免外部套件) ---------- */
+const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zipStore(files){const te=new TextEncoder(),parts=[],cen=[];let off=0;const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
+  const dt=new Date(),dtm=(dt.getHours()<<11)|(dt.getMinutes()<<5)|(dt.getSeconds()>>1),dd=((dt.getFullYear()-1980)<<9)|((dt.getMonth()+1)<<5)|dt.getDate();
+  files.forEach(f=>{const nm=te.encode(f.n),d=te.encode(f.d),c=crc32(d);
+    const lh=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0x0800),...u16(0),...u16(dtm),...u16(dd),...u32(c),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0)]);
+    parts.push(lh,nm,d);
+    cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0x0800),...u16(0),...u16(dtm),...u16(dd),...u32(c),...u32(d.length),...u32(d.length),...u16(nm.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),nm);
+    off+=lh.length+nm.length+d.length});
+  const cl=cen.reduce((a,b)=>a+b.length,0),end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(cl),...u32(off),...u16(0)]);
+  return new Blob([...parts,...cen,end],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xe=v=>String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const xcol=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
+function xSheet(rows,widths){const cols=`<cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`;
+  const body=rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=xcol(ci)+(ri+1);if(v===''||v==null)return '';
+    if(typeof v=='number'&&isFinite(v))return `<c r="${ref}" s="2"><v>${v}</v></c>`;return `<c r="${ref}" s="${ri==0?1:3}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')}</row>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/>${cols}<sheetData>${body}</sheetData></worksheet>`}
+function buildXlsx(sheets){const nm=sheets.map((x,i)=>`<sheet name="${xe(x.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('');
+  const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const files=[{n:'[Content_Types].xml',d:`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((x,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+   {n:'_rels/.rels',d:`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+   {n:'xl/workbook.xml',d:`${H}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${nm}</sheets></workbook>`},
+   {n:'xl/_rels/workbook.xml.rels',d:`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((x,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`},
+   {n:'xl/styles.xml',d:`${H}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Microsoft JhengHei"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Microsoft JhengHei"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F2F40"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFDCD8CC"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`},
+   ...sheets.map((x,i)=>({n:`xl/worksheets/sheet${i+1}.xml`,d:xSheet(x.rows,x.widths)}))];
+  return zipStore(files)}
+function exportXlsx(){const WD='日一二三四五六',its=sortItin(itemsOf('itin')),rows=[['Day','日期','星期','時間','名稱','類別','地點','說明','營業時間','備註','交通','費用','幣別','付款人','Google 地圖','相關網址']];
+  its.forEach(x=>{const dt=dayDate(x.day),sg=tsegsOf(x).map(g=>`${g.m}${g.ln?' '+g.ln:''}${g.st&&g.et?' '+g.st+'–'+g.et:''}${+g.min>0?' ('+fmtMin(+g.min)+')':''}${g.to?' → '+g.to:''}`).join('\n');
+    rows.push([x.day,dt?dt.getFullYear()+'/'+pad2(dt.getMonth()+1)+'/'+pad2(dt.getDate()):'',dt?'週'+WD[dt.getDay()]:'',x.time||'',x.title||'',x.tag||'',x.placeName?tw(x.placeName):'',x.sub||'',x.hours||'',x.note||'',sg,+x.amt>0?+x.amt:'',+x.amt>0?(x.cur||T.base||''):'',+x.amt>0?(x.payer||''):'',x.lat!=null?`https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lon}`:(x.url||''),x.web||''])});
+  const ex=expAll(),exr=[['項目','金額','幣別','付款人','分攤者','類別','Day']];
+  ex.forEach(e=>exr.push([e.desc||'',+e.amt||0,e.cur||T.base||'',e.payer||'',(e.who||[]).join('、'),e.cat||'',e.day||'']));
+  const sheets=[{name:'行程',rows,widths:[6,12,7,8,26,8,24,28,16,36,40,10,8,10,30,30]}];
+  if(ex.length)sheets.push({name:'分帳',rows:exr,widths:[28,12,8,12,20,10,6]});
+  const b=buildXlsx(sheets),a=document.createElement('a'),nm=(T.name||'旅程').replace(/[\\/:*?"<>|]/g,'_');a.href=URL.createObjectURL(b);a.download=nm+'-行程.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  toast(`已匯出 ${its.length} 項行程`+(ex.length?`、${ex.length} 筆分帳`:''))}
+let impTxt='',impJson='',impPrev=null,impAuto=true,impForce=false,impSkip=true;
+const impKey=(d,t)=>d+'|'+tw(String(t||'')).toLowerCase().replace(/[\s\-_·・,.,。、()()「」『』【】\[\]]/g,'');
+function impMarkDup(rows){const have=new Set(itemsOf('itin').map(x=>impKey(x.day,x.title))),seen=new Set();rows.forEach(x=>{const k=impKey(x.day,x.title);x.dup=have.has(k)?'exist':seen.has(k)?'twice':'';seen.add(k)})}
 const IMP_MAX=400;
 function impPrompt(){
   const N=dayCount()||0,d1=T.startDate||'',reg=T.region||T.name||'',notes=(impTxt||'').trim()||'(請在這裡貼上你的行程筆記、景點清單或網路文章內容)';
@@ -618,14 +657,14 @@ function impParse(raw){
   rows.sort((a,b)=>a.day-b.day||(a.time&&b.time?(a.time<b.time?-1:a.time>b.time?1:0):0)||a._i-b._i);
   return {rows,warn}}
 function impPreviewHTML(){
-  const r=impPrev;if(!r)return '';if(r.err)return `<div class=card style="border-color:#b4533c"><div style="color:#b4533c;font-size:14px">${esc(r.err)}</div></div>`;
+  const r=impPrev;if(!r)return '';if(r.rows)impMarkDup(r.rows);if(r.err)return `<div class=card style="border-color:#b4533c"><div style="color:#b4533c;font-size:14px">${esc(r.err)}</div></div>`;
   const by={};r.rows.forEach(x=>(by[x.day]=by[x.day]||[]).push(x));
-  return `<div class=kick style="margin-top:6px">PREVIEW</div><h3 style="margin:2px 0 8px">共 ${r.rows.length} 項行程,請確認</h3>`+
+  return `<div class=kick style="margin-top:6px">PREVIEW</div><h3 style="margin:2px 0 8px">共 ${r.rows.length} 項行程,請確認</h3>`+(()=>{const n=r.rows.filter(x=>x.dup).length;return n?`<div class=mu style="margin-bottom:8px">其中 ${n} 項與現有行程重複(同一天、同名稱)。</div><label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;font-size:14px"><input type=checkbox id=impskip ${impSkip?'checked':''} data-a=impSkipTog style="width:auto"> 略過重複的行程</label>`:''})()+
    (r.warn.length?`<div class=mu style="color:#b4533c;margin-bottom:8px">${r.warn.map(esc).join('<br>')}</div>`:'')+
    Object.keys(by).sort((a,b)=>a-b).map(d=>{const dd=dayDate(+d);return `<div class=card style="padding:12px 14px"><div class=kick>DAY ${d}${dd?' · '+(dd.getMonth()+1)+'/'+dd.getDate():''}</div>`+
-     by[d].map(x=>`<div style="display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--bd)"><b style="min-width:44px;font-family:'Jost',sans-serif;color:var(--ac)">${x.time||'—'}</b><div style="flex:1;min-width:0"><div style="font-size:14px">${esc(x.title)} <span class=bd>${esc(x.tag)}</span></div>${x.placeName?`<div class=mu style="font-size:12px">📍 ${esc(x.placeName)}</div>`:''}${x.note?`<div class=mu style="font-size:12px">${esc(x.note.slice(0,60))}${x.note.length>60?'…':''}</div>`:''}</div></div>`).join('')+`</div>`}).join('')+
+     by[d].map(x=>`<div style="display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--bd);${x.dup&&impSkip?'opacity:.45':''}"><b style="min-width:44px;font-family:'Jost',sans-serif;color:var(--ac)">${x.time||'—'}</b><div style="flex:1;min-width:0"><div style="font-size:14px">${esc(x.title)} <span class=bd>${esc(x.tag)}</span>${x.dup?` <span class=bd style="background:#e9d9cf;color:#8a4b32">${x.dup=='exist'?'已存在':'重複'}</span>`:''}</div>${x.placeName?`<div class=mu style="font-size:12px">📍 ${esc(x.placeName)}</div>`:''}${x.note?`<div class=mu style="font-size:12px">${esc(x.note.slice(0,60))}${x.note.length>60?'…':''}</div>`:''}</div></div>`).join('')+`</div>`}).join('')+
    `<label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px"><input type=checkbox id=impauto ${impAuto?'checked':''} style="width:auto"> 匯入後自動定位到地圖(需要一些時間)</label>
-   <button class="p" data-a=impGo>確認匯入 ${r.rows.length} 項行程</button>`}
+   <button class="p" data-a=impGo ${(impSkip?r.rows.filter(x=>!x.dup).length:r.rows.length)?'':'disabled'}>確認匯入 ${impSkip?r.rows.filter(x=>!x.dup).length:r.rows.length} 項行程</button>`}
 function renderImp(box){
   const N=dayCount();
   box.innerHTML=`<div class=sh>快速匯入行程</div>
@@ -1161,6 +1200,7 @@ function moreHub(){const ms=T.members||[],bound=ms.filter(m=>linkedUid(m)).lengt
   <button type=button class=mbar data-a=openMates style="margin:12px 0 0"><span class=mav>${ms.slice(0,4).map(m=>`<i>${esc([...m][0]||'?')}</i>`).join('')||'<i>＋</i>'}</span><span class=mtx><b>旅伴 ${ms.length} 人</b><small>${ms.length?`已綁定 ${bound} 人 · `:''}管理、邀請</small></span><span class=mgo>›</span></button></div>
   <div class=card><div class=kick>EXPENSES</div><h3 style="margin:4px 0 8px">分帳與匯率</h3><div class=mu>記錄花費、換算幣別、算出誰該付誰多少。</div><button class="p g" data-a=mateSubGo data-k=exp style="margin-top:12px">打開分帳</button></div>
   <div class=card><div class=kick>READY FOR THE ROAD</div><h3 style="margin:4px 0 8px">離線旅行包</h3><div class=mu>先在有網路時下載,山區沒訊號也能翻行程、票券和照片。離線時改的內容,恢復網路後會自動同步。</div>${o?`<div style="margin:10px 0"><span style="color:#6a8f4e">●</span> 已可離線閱讀<br><span class=mu>最近下載 ${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${o.n} 筆資料 · ${o.imgs} 張圖片</span></div>`:''}<button class="p offb${offBusy?' spin':''}" data-a=offDownload style="margin-top:12px"><svg class=sy viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M20 11a8 8 0 0 0-14.5-4.4L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.5 4.4l1.5-1.9M20 20v-4.5h-4.5"/></svg>${o?'立即同步':'下載離線旅行包'}</button></div>
+  <div class=card><div class=kick>EXPORT</div><h3 style="margin:4px 0 8px">匯出 Excel</h3><div class=mu>把整個行程(含費用與分帳)存成 .xlsx,可用 Excel、Google 試算表開啟或列印。</div><button class="p g" data-a=exportXlsx style="margin-top:12px">下載 Excel 檔</button></div>
   ${isEd?`<div class=card><div class=kick>QUICK IMPORT</div><h3 style="margin:4px 0 8px">快速匯入行程</h3><div class=mu>把筆記或文章交給 AI 整理,貼回來一次匯入大部分行程。</div><button class="p g" data-a=openImport style="margin-top:12px">開始匯入</button></div>`:''}
   ${isEd?`<div class=card><div class=kick>TRIP SETTINGS</div><h3 style="margin:4px 0 8px">旅程設定</h3><div class=mu>地點、封面照片、出發與回程日。</div><button class="p g" data-a=openShare style="margin-top:12px">編輯旅程設定</button></div>`:''}`}
 function matesBar(){const ms=T.members||[],bound=ms.filter(m=>linkedUid(m)).length;
@@ -1300,7 +1340,8 @@ function importRows(txt){
     c=c.map(x=>x.trim());const day=parseInt((c[0]||'').replace(/\D/g,'')),ti=(c[2]||'').slice(0,80);if(!day||!ti)return;
     const tm=(c[1]||'').match(/(\d{1,2}):(\d{2})/);add.push({day,time:tm?tm[1].padStart(2,'0')+':'+tm[2]:'',title:ti,note:(c[3]||'').slice(0,120)})});
   if(!add.length)return toast('沒有讀到有效資料,請確認欄位順序');
-  guard(async()=>{for(const d of add)await addItem('itin',d);toast(`已匯入 ${add.length} 項行程`)});
+  impMarkDup(add);const nw=add.filter(x=>!x.dup),skipped=add.length-nw.length;if(!nw.length)return toast(`${add.length} 項都已存在,沒有匯入`);
+  guard(async()=>{for(const d of nw){delete d.dup;await addItem('itin',d)}toast(`已匯入 ${nw.length} 項行程`+(skipped?`,略過 ${skipped} 項重複`:''))});
 }
 
 const A={
@@ -1340,13 +1381,15 @@ const A={
         ['placeName','lat','lon','addr','url','web','webt'].forEach(k=>{if(x[k]!=null&&x[k]!=='')o[k]=x[k]});
         if(T.manual&&T.manual[d])o.ord=ordFor(d,'');
         b.set(doc(itemsCol()),o)});await b.commit();cpSel=new Set();shareMode=false;closeSheet();toast(`已複製到 ${ds.length} 天`)})},
+  exportXlsx(){try{exportXlsx()}catch(e){console.error(e);toast('匯出失敗')}},
   openImport(){if(!isEd)return;shareKind='imp';shareMode=true;impForce=true;impPrev=null;$('#sheet').classList.add('open');$('#veil').classList.add('open');renderShare()},
   impCopy(){impSync();impCopyText(impPrompt()).then(ok=>toast(ok?'已複製提示詞,貼到 AI 對話框即可':'複製失敗,請改按「開啟 ChatGPT」'))},
   impOpen(e){impSync();const p=impPrompt(),k=e.dataset.k,base=k=='claude'?'https://claude.ai/new?q=':'https://chatgpt.com/?q=',u=base+encodeURIComponent(p);
     impCopyText(p).then(ok=>{if(u.length>7500){toast(ok?'提示詞較長,已複製,請在 AI 對話框貼上':'提示詞較長,請先按「複製提示詞」');window.open(k=='claude'?'https://claude.ai/new':'https://chatgpt.com/','_blank','noopener')}else window.open(u,'_blank','noopener')})},
+  impSkipTog(e){impSync();impSkip=!!e.checked;impForce=true;renderShare()},
   impCheck(){impSync();impPrev=impParse(impJson);impForce=true;renderShare();const el=$('#impprev');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},
   impGo(){impSync();const r=impPrev;if(!r||!r.rows||!isEd)return;guard(async()=>{
-    const rows=r.rows,N0=dayCount(),maxD=Math.max(N0,...rows.map(x=>x.day)),its=itemsOf('itin'),base={},now=Date.now();
+    impMarkDup(r.rows);const rows=impSkip?r.rows.filter(x=>!x.dup):r.rows;if(!rows.length){toast('沒有可匯入的新行程');return}const N0=dayCount(),maxD=Math.max(N0,...rows.map(x=>x.day)),its=itemsOf('itin'),base={},now=Date.now();
     its.forEach(x=>{base[x.day]=Math.max(base[x.day]||0,x.ord||0)});
     let i=0;const cnt={};
     for(let s=0;s<rows.length;s+=400){const b=writeBatch(db);
