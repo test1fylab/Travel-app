@@ -334,7 +334,7 @@ html,body{overscroll-behavior-y:none}*{-webkit-tap-highlight-color:transparent}
 .offb{display:flex!important;align-items:center;justify-content:center;gap:8px}.offb .sy{width:18px;height:18px;flex:none}.offb.spin .sy{animation:syspin .9s linear infinite}.offb:disabled{opacity:.75}@keyframes syspin{to{transform:rotate(360deg)}}
 .cvg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.cvp{padding:0;border:0;border-radius:12px;overflow:hidden;aspect-ratio:16/10;background:#dcd8cc}.cvp img{width:100%;height:100%;object-fit:cover;display:block}
 .cmt{width:auto!important;padding:0 14px!important;right:62px;font-size:13px!important;border-radius:22px!important;position:absolute;top:14px}
-.ctt.en{color:#fff;font:700 68px/1.05 'Caveat',cursive;color:#fff;letter-spacing:0;top:110px;white-space:nowrap;overflow:visible;text-overflow:clip}.ctt.en.m{font-size:56px}.ctt.en.l{font-size:42px}
+.ctt.en{color:#fff;font:700 68px/1.05 'Caveat',cursive;color:#fff;letter-spacing:0;top:110px;white-space:nowrap;overflow:visible;text-overflow:clip}.ctt.en.m{font-size:56px}.ctt.en.l{font-size:42px}.ctt.en.xs{font-size:34px;line-height:1.1;white-space:normal;max-width:92%}
 .tph{margin:8px 0 4px;border-radius:12px;overflow:hidden;background:#dcd8cc;aspect-ratio:16/9;cursor:zoom-in}.tph img{width:100%;height:100%;object-fit:cover;display:block}.tph.bad img{display:none}
 .phpv{position:relative;border-radius:12px;overflow:hidden;margin-bottom:8px;aspect-ratio:16/9;background:#dcd8cc}.phpv img{width:100%;height:100%;object-fit:cover}.phpv .x{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.55);color:#fff;border-radius:50%;width:30px;height:30px;min-height:0}
 #lb{position:fixed;inset:0;z-index:9999;background:rgba(20,12,6,.94);display:none;flex-direction:column}#lb.on{display:flex}
@@ -529,7 +529,7 @@ function home(){
 
 /* ---------- 旅程頁 ---------- */
 function shell(){
-  app.innerHTML=`<div id=hero><div id=map></div><div class=hshade></div><div class=htop><a href="#/" class=hb aria-label=返回>‹</a><span class=tsw id=tsw></span><span class=hr id=hr></span></div><div class=htitle><div class=hreg id=hreg></div><div class=ttl><input id=tname placeholder="旅程名稱" readonly><button class=shb data-a=openShare aria-label=旅程設定 title=分享與設定><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div><div class=hmeta id=hmeta></div><div class=hcd id=hcd style="display:none"></div></div><div class=wave></div></div><div id=hd></div><div id=dayf></div><div id=list></div><nav id=nav></nav><button id=fab data-a=openSheet aria-label=新增>＋</button><div id=veil data-a=closeSheet></div><div id=sheet><div class=grab data-a=closeSheet></div><div id=form></div></div>`;
+  app.innerHTML=`<div id=hero><div id=map></div><div class=hshade></div><div class=htop><a href="#/" class=hb aria-label=返回>‹</a><span class=tsw id=tsw></span><span class=hr id=hr></span></div><div class=htitle><div class=hreg id=hreg></div><div class=ttl><input id=tname placeholder="旅程名稱" readonly>${isEd?`<button class=shb data-a=openShare aria-label=旅程設定 title=分享與設定><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>`:''}</div><div class=hmeta id=hmeta></div><div class=hcd id=hcd style="display:none"></div></div><div class=wave></div></div><div id=hd></div><div id=dayf></div><div id=list></div><nav id=nav></nav><button id=fab data-a=openSheet aria-label=新增>＋</button><div id=veil data-a=closeSheet></div><div id=sheet><div class=grab data-a=closeSheet></div><div id=form></div></div>`;
   initMap().catch(()=>{});
 }
 function openTrip(){
@@ -965,8 +965,10 @@ const PLACES=[
  [/台北/,'Taipei','city','t101'],[/首爾/,'Seoul','city','seoul'],[/廣島|宮島/,'Hiroshima','sea','torii'],[/福岡/,'Fukuoka','city',''],[/札幌/,'Sapporo','snow',''],[/北海道/,'Hokkaido','snow',''],
  [/箱根/,'Hakone','onsen','fuji'],[/別府|由布院/,'Beppu','onsen',''],[/鹿兒島/,'Kagoshima','volcano',''],[/金澤/,'Kanazawa','temple',''],[/長崎/,'Nagasaki','city',''],[/神戶/,'Kobe','city',''],[/橫濱/,'Yokohama','city',''],
  [/山形|藏王/,'Yamagata','snow',''],[/輕井澤/,'Karuizawa','snow',''],[/日光/,'Nikko','temple','pagoda'],[/鎌倉/,'Kamakura','temple',''],[/九州/,'Kyushu','volcano','castle'],
- [/香港/,'Hong Kong','city',''],[/曼谷/,'Bangkok','temple',''],[/新加坡/,'Singapore','city','']];
-function placeOf(){const txt=[T.region,T.name].join(' ');const p=PLACES.find(x=>x[0].test(txt));return p?{en:p[1],k:p[2],lm:p[3]}:null}
+ [/仙台/,'Sendai','snow',''],[/香港/,'Hong Kong','city',''],[/曼谷/,'Bangkok','temple',''],[/新加坡/,'Singapore','city','']];
+function placeOf(){const txt=[T.region,T.name].join(' ');const p=PLACES.find(x=>x[0].test(txt));if(!p)return null;
+  let en=p[1];for(const src of [T.region,T.name]){const ps=String(src||'').split(/[、,,，\/／·・&＆+＋]|\s+和\s+|\s+與\s+/).map(x=>x.trim()).filter(Boolean);if(ps.length<2)continue;const ens=[];ps.forEach(t=>{const q=PLACES.find(x=>x[0].test(t));if(q&&!ens.includes(q[1]))ens.push(q[1])});if(ens.length>=2){en=ens.join(' · ');break}}
+  return {en,k:p[2],lm:p[3]}}
 const LMK={
  castle:'<g><path d="M150 392 L166 332 H284 L300 392Z" fill="#7b756b"/><path d="M160 360 H292 M156 346 H288" stroke="#5f5a52" stroke-width="1.5"/><rect x=176 y=296 width=98 height=36 fill="#f6f1e6"/><path d="M158 300 Q225 280 292 300 L284 292 Q225 274 166 292Z" fill="#2f3a4a"/><path d="M158 300 L192 284 H258 L292 300Z" fill="#2f3a4a"/><rect x=190 y=256 width=70 height=28 fill="#f6f1e6"/><path d="M178 260 L206 240 H244 L272 260Z" fill="#2f3a4a"/><rect x=204 y=222 width=42 height=18 fill="#f6f1e6"/><path d="M192 226 L214 204 H236 L258 226Z" fill="#2f3a4a"/><path d="M225 204 V192" stroke="#5a8bb0" stroke-width=3 /><g fill="#1f2f40"><rect x=190 y=308 width=8 height=11 /><rect x=214 y=308 width=8 height=11 /><rect x=238 y=308 width=8 height=11 /><rect x=216 y=265 width=8 height=11 /><rect x=219 y=227 width=6 height=8 /></g></g>',
  tokyo:'<g><path d="M213 392 L221 236 H229 L237 392Z" fill="#dfe6f1"/><ellipse cx=225 cy=262 rx=13 ry=5 fill="#b9c6dc"/><ellipse cx=225 cy=238 rx=9 ry=4 fill="#b9c6dc"/><rect x=224 y=150 width=2 height=88 fill="#cfd8e6"/></g><g><path d="M268 392 L284 280 L300 392Z" fill="#e9573b"/><path d="M272 360 H296 M276 330 H292 M279 305 H289" stroke="#fff" stroke-width=2 /><rect x=283 y=246 width=2 height=36 fill="#e9573b"/></g>',
@@ -1103,8 +1105,8 @@ function coverHTML(){const po=placeOf(),th0=themeOf(),th=po?{...(THEMES.find(t=>
   const say=rg&&rg.length<=5?`さあ、${rg}へ!`:'さあ、出発!';
   const mc={volcano:'#d9663f',sea:'#2aa6c8',snow:'#6f8fa8',temple:'#c0392b',onsen:'#3f6f95',city:'#7e6bb5',gold:'#3f6f95'}[th.k]||'#3f6f95';
   return `<div class="cover ${T.cover?'photo':''}" data-theme=${th.k}>${bg}${sceneSVG(th.k,po&&po.lm)}<div class=csh></div>
-  <a class=cbtn href="#/" style="left:14px" aria-label=返回>‹</a><button class=cbtn data-a=openShare style="right:14px" aria-label=旅程設定><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
-  <div class=ck>${esc(T.name||'')}</div>${po?`<div class="ctt en ${po.en.length>13?'l':po.en.length>9?'m':''}">${esc(po.en)}</div><div class=csub>${esc(title)} · ${N}天${Math.max(N-1,0)}夜</div>`:`<div class="ctt ${title.length>5?'sm':''}">${esc(title)}</div><div class=csub>${N}天${Math.max(N-1,0)}夜 自由行</div>`}
+  <a class=cbtn href="#/" style="left:14px" aria-label=返回>‹</a>${isEd?`<button class=cbtn data-a=openShare style="right:14px" aria-label=旅程設定><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>`:''}
+  <div class=ck>${esc(T.name||'')}</div>${po?`<div class="ctt en ${po.en.length>22?'xs':po.en.length>13?'l':po.en.length>9?'m':''}">${esc(po.en)}</div><div class=csub>${esc(title)} · ${N}天${Math.max(N-1,0)}夜</div>`:`<div class="ctt ${title.length>5?'sm':''}">${esc(title)}</div><div class=csub>${N}天${Math.max(N-1,0)}夜 自由行</div>`}
   ${st&&en?`<div class=cy>${st.getFullYear()}</div><div class=cdr>${MON[st.getMonth()]} ${pad2(st.getDate())} — ${MON[en.getMonth()]} ${pad2(en.getDate())}</div>`:'<div class=cdr>尚未設定日期</div>'}
     ${T.cover&&T.coverCredit?`<div class=ccr>圖片:${esc(T.coverCredit)}</div><button type=button class=cinfo data-a=credit aria-label=圖片出處>i</button>`:''}<button class=cgo data-a=goDay data-d=${ph.k}>查看${ph.p=='during'?'今日':''}行程 →</button>
   <svg class=cwv viewBox="0 0 390 40" preserveAspectRatio="none" aria-hidden=true><path d="M0 22 Q60 2 130 16 T260 14 T390 10 V40 H0Z" fill="var(--bg)"/></svg></div>`}
@@ -1219,7 +1221,7 @@ function moreHub(){const ms=T.members||[],bound=ms.filter(m=>linkedUid(m)).lengt
   <button type=button class=mbar data-a=openMates style="margin:12px 0 0"><span class=mav>${ms.slice(0,4).map(m=>`<i>${esc([...m][0]||'?')}</i>`).join('')||'<i>＋</i>'}</span><span class=mtx><b>旅伴 ${ms.length} 人</b><small>${ms.length?`已綁定 ${bound} 人 · `:''}管理、邀請</small></span><span class=mgo>›</span></button></div>
   <div class=card><div class=kick>EXPENSES</div><h3 style="margin:4px 0 8px">分帳與匯率</h3><div class=mu>記錄花費、換算幣別、算出誰該付誰多少。</div><button class="p g" data-a=mateSubGo data-k=exp style="margin-top:12px">打開分帳</button></div>
   <div class=card><div class=kick>READY FOR THE ROAD</div><h3 style="margin:4px 0 8px">離線旅行包</h3><div class=mu>先在有網路時下載,山區沒訊號也能翻行程、票券和照片。離線時改的內容,恢復網路後會自動同步。</div>${o?`<div style="margin:10px 0"><span style="color:#6a8f4e">●</span> 已可離線閱讀<br><span class=mu>最近下載 ${d.getMonth()+1}/${d.getDate()} ${pad2(d.getHours())}:${pad2(d.getMinutes())} · ${o.n} 筆資料 · ${o.imgs} 張圖片</span></div>`:''}<button class="p offb${offBusy?' spin':''}" data-a=offDownload style="margin-top:12px"><svg class=sy viewBox="0 0 24 24" fill=none stroke=currentColor stroke-width=2 stroke-linecap=round stroke-linejoin=round><path d="M20 11a8 8 0 0 0-14.5-4.4L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.5 4.4l1.5-1.9M20 20v-4.5h-4.5"/></svg>${o?'立即同步':'下載離線旅行包'}</button></div>
-  <div class=card><div class=kick>EXPORT</div><h3 style="margin:4px 0 8px">匯出 Excel</h3><div class=mu>把整個行程(含費用與分帳)存成 .xlsx,可用 Excel、Google 試算表開啟或列印。</div><button class="p g" data-a=exportXlsx style="margin-top:12px">下載 Excel 檔</button></div>
+  ${isEd?`<div class=card><div class=kick>EXPORT</div><h3 style="margin:4px 0 8px">匯出 Excel</h3><div class=mu>把整個行程(含費用與分帳)存成 .xlsx,可用 Excel、Google 試算表開啟或列印。</div><button class="p g" data-a=exportXlsx style="margin-top:12px">下載 Excel 檔</button></div>`:''}
   ${isEd?`<div class=card><div class=kick>QUICK IMPORT</div><h3 style="margin:4px 0 8px">快速匯入行程</h3><div class=mu>把筆記或文章交給 AI 整理,貼回來一次匯入大部分行程。</div><button class="p g" data-a=openImport style="margin-top:12px">開始匯入</button></div>`:''}
   ${isEd?`<div class=card><div class=kick>TRIP SETTINGS</div><h3 style="margin:4px 0 8px">旅程設定</h3><div class=mu>地點、封面照片、出發與回程日。</div><button class="p g" data-a=openShare style="margin-top:12px">編輯旅程設定</button></div>`:''}`}
 function matesBar(){const ms=T.members||[],bound=ms.filter(m=>linkedUid(m)).length;
@@ -1400,7 +1402,7 @@ const A={
         ['placeName','lat','lon','addr','url','web','webt'].forEach(k=>{if(x[k]!=null&&x[k]!=='')o[k]=x[k]});
         if(T.manual&&T.manual[d])o.ord=ordFor(d,'');
         b.set(doc(itemsCol()),o)});await b.commit();cpSel=new Set();shareMode=false;closeSheet();toast(`已複製到 ${ds.length} 天`)})},
-  exportXlsx(){try{exportXlsx()}catch(e){console.error(e);toast('匯出失敗')}},
+  exportXlsx(){if(!isEd)return;try{exportXlsx()}catch(e){console.error(e);toast('匯出失敗')}},
   dphOpen(e){if(!isEd)return;dphDay=+e.dataset.d;dphQ=dphCand(dphDay);dphList=[];dphMsg='';dphForce=true;shareKind='dph';shareMode=true;$('#sheet').classList.add('open');$('#veil').classList.add('open');renderShare()},
   async dphSearch(){const q=($('#dphq')||{}).value.trim();dphQ=q;if(!q){toast('請輸入關鍵字');return}dphMsg='搜尋中…';dphList=[];dphForce=true;renderShare();
     try{dphList=await commonsFind(q);dphMsg=dphList.length?'':'找不到照片,換個關鍵字(或英文名)試試,或自己上傳'}catch(er){dphMsg='搜尋失敗,請確認網路後再試'}dphForce=true;renderShare()},
@@ -1426,7 +1428,7 @@ const A={
     const auto=impAuto;impTxt='';impJson='';impPrev=null;shareMode=false;closeSheet();tab=0;renderNav();needFit=true;
     toast(`已匯入 ${rows.length} 項行程`+(auto?',正在背景定位…':''));
     if(auto)setTimeout(()=>A.autoLocate(),2000)})},
-  openShare(){shareKind='set';shareMode=true;$('#sheet').classList.add('open');$('#veil').classList.add('open');renderShare()},
+  openShare(){if(!isEd)return;shareKind='set';shareMode=true;$('#sheet').classList.add('open');$('#veil').classList.add('open');renderShare()},
   async shareLink(e){const u=e.dataset.u,t=e.dataset.t||'旅行行程';try{if(navigator.share){await navigator.share({title:t,text:t,url:u});return}}catch(x){if(x&&x.name=='AbortError')return}
     try{await navigator.clipboard.writeText(u);toast('已複製連結')}catch(x){const i=e.parentNode.querySelector('input');if(i){i.select();toast('請長按複製')}}},
   async unlist(e){const m=mine.find(x=>x.id==e.dataset.id);if(!confirm('要從清單移除「'+((m&&m.name)||'未命名')+'」嗎?\n\n只會從你的清單移除,旅程資料不會被刪除,之後仍可用連結開啟。\n(要永久刪除整個旅程,請進入旅程後按分享圖示,最下方的「刪除整個旅程」。)'))return;try{await deleteDoc(doc(db,'users',user.uid,'trips',e.dataset.id))}catch(x){}},
